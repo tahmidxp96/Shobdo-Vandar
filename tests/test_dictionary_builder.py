@@ -2,6 +2,8 @@ import sys
 import os
 import unittest
 import json
+import sqlite3
+import tempfile
 import xml.etree.ElementTree as ET
 
 # Add project root to path to import kindle_dictionary_builder
@@ -17,7 +19,9 @@ from kindle_dictionary_builder import (
     get_project_version
 )
 
+import kindle_dictionary_builder
 from check_dictionaries import apply_rule
+from tools.build_wiktionary import convert
 
 
 class TestBanglaNormalizer(unittest.TestCase):
@@ -193,6 +197,58 @@ class TestXmlFormatting(unittest.TestCase):
         # without an error: https://kdp.amazon.com/en_US/help/topic/G2HXJS944GL88DNV
         self.assertIsNotNone(orth.find('./idx:infl/idx:iform', namespaces))
         self.assertIsNone(short.find('./idx:infl', namespaces))
+
+
+class TestWiktionary(unittest.TestCase):
+    def test_conversion(self):
+        records = [
+            {'word': 'গোয়াল', 'pos': 'noun', 'senses': [{'glosses': ['cowshed.']}]},
+            {'word': 'গোহাল', 'pos': 'noun', 'forms': [{'form': 'gōhal', 'tags': ['romanization']}],
+             'senses': [{'glosses': ['alternative form of গোয়াল (gōẇal)'], 'alt_of': [{'word': 'গোয়াল'}],
+                         'tags': ['alt-of', 'archaic']}]},
+            {'word': '-টি', 'pos': 'suffix', 'senses': [{'glosses': ['the']}]},
+            {'word': 'বই', 'pos': 'noun', 'senses': [{'glosses': ['book'], 'examples': [
+                {'type': 'quotation', 'text': 'ক', 'english': 'from a novel'},
+                {'type': 'example', 'text': 'বই আছে।', 'english': 'There is a book.'}]}]},
+        ]
+        entries = {e['word']: e for e in convert(records)}
+        cowshed = BanglaNormalizer.repair_headword('গোয়াল')
+        self.assertEqual(set(entries), {cowshed, 'গোহাল', 'বই'})
+        self.assertEqual(entries[cowshed]['senses'], [{'gloss': 'cowshed'}])
+        self.assertEqual(entries['গোহাল']['latin'], 'gōhal')
+        self.assertEqual(entries['গোহাল']['senses'][0]['gloss'], f'(archaic) alternative form of {cowshed} (gōẇal): cowshed')
+        self.assertEqual(entries['বই']['senses'][0]['example'], 'বই আছে। – There is a book.')
+
+    def test_verb_named_in_entries_spelled_like_its_form(self):
+        def sense(text):
+            return [{'sense_id': 1, 'meanings': [text]}]
+        # Headwords in the lexicon use the single code point for the last letter of these words
+        take, taking = 'নেও\u09dfা', 'নি\u09dfে'
+        entries = {take: sense('to take'), taking: sense('with'), 'নিলাম': sense('auction')}
+        kindle_dictionary_builder.add_verb_form_senses(entries, {'নিলাম'})
+        self.assertEqual([s['meanings'][0] for s in entries['নিলাম']], [f'form of {take}: to take', 'auction'])
+        self.assertEqual([s['meanings'][0] for s in entries[taking]], ['with', f'form of {take}: to take'])
+        self.assertEqual([s['sense_id'] for s in entries[taking]], [1, 2])
+        self.assertEqual(len(entries[take]), 1)
+
+    def test_merge_prefers_wiktionary_and_joins_spellings(self):
+        with tempfile.TemporaryDirectory() as folder:
+            db = os.path.join(folder, 'test.db')
+            kindle_dictionary_builder.init_database(db)
+            conn = sqlite3.connect(db)
+            conn.executemany(
+                "INSERT INTO source_ingestion (source_name, source_license, headword_raw, lookup_direction, pos_raw, "
+                "sense_text_raw, example_raw) VALUES (?, '', ?, 'bn-en', ?, ?, ?)", [
+                    ('Aparajeyo', 'ভাত', None, 'CHOPSUEY', None),
+                    ('Wiktionary', 'ভাত', 'noun', 'cooked rice; boiled rice, as a meal', 'pron: bhat | '),
+                    ('Aparajeyo', 'আকাশ', None, 'SKY', None)])
+            conn.commit()
+            kindle_dictionary_builder._build_master_lexicon_impl(conn)
+            rows = {w: json.loads(s) for w, s in conn.execute("SELECT lemma, senses_json FROM master_lexicon")}
+            conn.close()
+        self.assertEqual([s['meanings'] for s in rows['ভাত']], [['cooked rice; boiled rice, as a meal']])
+        self.assertEqual(rows['ভাত'][0]['pronunciation'], 'bhat')
+        self.assertEqual(rows['আকাশ'][0]['meanings'], ['SKY'])
 
 
 if __name__ == '__main__':
