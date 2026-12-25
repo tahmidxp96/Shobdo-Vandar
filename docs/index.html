@@ -6,7 +6,7 @@
   <title>Shobdo Vandar (শব্দ ভান্ডার) - High-Performance Kindle Dictionaries</title>
   <meta name="description" content="A developer-centric reference project and high-performance compilation pipeline showing how to build custom, search-compliant Kindle bilingual and monolingual dictionaries.">
   <meta property="og:title" content="Shobdo Vandar (শব্দ ভান্ডার)">
-  <meta property="og:description" content="Free English and Bangla dictionaries for Kindle. New in v1.6.1: tap ভাতের and ভাত opens.">
+  <meta property="og:description" content="Free English and Bangla dictionaries for Kindle. New in v1.7.0: one tap on a Bangla word gives its meaning in both languages.">
   <meta property="og:image" content="https://tahmidxp96.github.io/Shobdo-Vandar/assets/poster-wide.png">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
@@ -87,7 +87,7 @@
               <span>12:00 PM</span>
             </div>
             <div class="kindle-text-content">
-              <p lang="bn"><button class="kindle-word" data-word="nodir">নদীর</button> ধারে সন্ধ্যা নামছে। আমরা <button class="kindle-word" data-word="kheyechhi">খেয়েছি</button>, এবার তোমরা বসো। আজ রান্না হয়েছে শুধু <button class="kindle-word" data-word="bhat-dari">ভাত।</button> কাজটি তিনি একাই <button class="kindle-word" data-word="korechhilen">করেছিলেন</button> বলে শুনেছি।</p>
+              <p lang="bn"><button class="kindle-word" data-word="nodir">নদীর</button> ধারে সন্ধ্যা নামছে। আমরা <button class="kindle-word" data-word="kheyechhi">খেয়েছি</button>, এবার তোমরা বসো। আজ রান্না হয়েছে শুধু <button class="kindle-word" data-word="bhat-dari">ভাত।</button> কাজটি তিনি একাই <button class="kindle-word" data-word="korchhilen">করছিলেন</button> বলে শুনেছি।</p>
               <br>
               <p>The old <button class="kindle-word" data-word="armouries">armouries</button> stood empty that winter.</p>
               <br>
@@ -113,79 +113,65 @@
 
     <!-- What's New Section -->
     <section id="whats-new" class="whats-new">
-      <h2 class="section-title">Tap ভাতের. Get ভাত.</h2>
-      <p class="section-lead">Bangla words rarely appear bare. They carry endings, and v1.6.0 shipped without the list that leads from each form to its headword. In v1.6.1 the ending comes loose and the right entry opens.</p>
+      <h2 class="section-title">One tap. Both languages.</h2>
+      <p class="section-lead">v1.7.0 sews the two Bangla dictionaries into one. Tap a Bangla word and the English meaning comes first, with the Bangla definition right below it. About 14,000 words have both, and the rest show the one they have.</p>
 
-      <div class="word-chips" id="word-chips" role="group" aria-label="Choose a word to tap"></div>
-      <canvas class="ending-cloth" id="ending-cloth" role="img" aria-label="The tapped word woven in thread, with its ending in gold"></canvas>
-      <ol class="codepoints codepoints-center" id="ending-codes" aria-label="Characters of the tapped word; the ending is struck out"></ol>
-      <p class="ending-sum" id="ending-sum" aria-live="polite"></p>
+      <div class="word-chips" id="join-chips" role="group" aria-label="Choose a word to look up"></div>
+      <canvas class="ending-cloth" id="join-cloth" role="img" aria-label="Two pieces of cloth, ভাত and cooked rice, sewn together with red thread"></canvas>
 
-      <div class="versus">
-        <figure class="eink">
-          <figcaption><b>v1.6.0</b> before</figcaption>
-          <p class="eink-line" data-line lang="bn"></p>
-          <div class="eink-popup eink-miss" id="popup-old"></div>
-        </figure>
-        <figure class="eink eink-new">
-          <figcaption><b>v1.6.1</b> now</figcaption>
-          <p class="eink-line" data-line lang="bn"></p>
-          <div class="eink-popup" id="popup-new"></div>
-        </figure>
+      <div class="versus versus-spaced">
+        <div class="eink-stack">
+          <figure class="eink"><figcaption><b>v1.6.1</b> Bangla ➔ English file</figcaption><div class="entry" id="entry-old-english"></div></figure>
+          <figure class="eink"><figcaption><b>v1.6.1</b> Bangla ➔ Bangla file</figcaption><div class="entry" id="entry-old-bangla"></div></figure>
+        </div>
+        <figure class="eink eink-new"><figcaption><b>v1.7.0</b> one Bangla file</figcaption><div class="entry" id="entry-new"></div></figure>
       </div>
-      <p class="kindle-hint">Drawn from the dictionary data, with long entries shortened. These files have not been tried on a physical Kindle yet. If a word fails on yours, please <a href="https://github.com/tahmidxp96/Shobdo-Vandar/issues">tell us</a>.</p>
+      <p class="kindle-hint">Entries from the dictionaries themselves, shortened. Test builds of both v1.7.0 files were tried on a real Kindle and opened words fast.</p>
+    </section>
+
+    <!-- English Pages Section -->
+    <section id="fuller-pages">
+      <h2 class="section-title">Fuller pages for English words</h2>
+      <p class="section-lead">The Bangla meaning still comes first. Pronunciation, word forms, examples and opposites follow it where the sources have them.</p>
+      <div class="versus">
+        <figure class="eink"><figcaption><b>v1.6.1</b></figcaption>
+          <div class="entry"><p><b>happy</b></p><ol><li lang="bn">সুখী</li><li lang="bn">আনন্দময়</li></ol></div></figure>
+        <figure class="eink eink-new"><figcaption><b>v1.7.0</b></figcaption>
+          <div class="entry"><p><b>happy</b> /ˈhæpi/ <i>adjective</i></p><p lang="bn"><b>সুখী, আনন্দময়</b></p><p class="gap"><small>FORMS</small> happier, happiest</p><p class="gap"><small>IN ENGLISH</small></p><p class="in"><b>1</b> enjoying or showing or marked by joy or pleasure: <i>a happy smile</i><br><small>opposite:</small> unhappy</p><p class="in"><b>2</b> marked by good fortune: <i>a happy outcome</i><br><small>similar:</small> felicitous</p></div></figure>
+      </div>
 
       <div class="table-scroll">
         <table class="compare">
-          <thead><tr><th scope="col">When you tap</th><th scope="col">v1.6.0</th><th scope="col">v1.6.1</th></tr></thead>
+          <thead><tr><th scope="col">What changed</th><th scope="col">v1.6.1</th><th scope="col">v1.7.0</th></tr></thead>
           <tbody>
-            <tr><th scope="row">A noun with an ending, <span lang="bn">নদীর</span></th><td>Nothing found</td><td>Opens <span lang="bn">নদী</span></td></tr>
-            <tr><th scope="row">A verb in use, <span lang="bn">খেয়েছি</span></th><td>Nothing found</td><td>Opens <span lang="bn">খাওয়া</span></td></tr>
-            <tr><th scope="row">The last word of a sentence, <span lang="bn">ভাত।</span></th><td>Nothing found, because Kindle selects the <span lang="bn">দাঁড়ি</span> too</td><td>Opens <span lang="bn">ভাত</span></td></tr>
-            <tr><th scope="row">A word an old font conversion misspelled, <span lang="bn">অকস্মাৎ</span></th><td>Filed under <span lang="bn">অকস্মাত্</span></td><td>Filed under <span lang="bn">অকস্মাৎ</span></td></tr>
-            <tr><th scope="row">An English plural, armouries</th><td>An entry with no meaning</td><td>Opens armoury, <span lang="bn">অস্ত্রাগার</span></td></tr>
-            <tr><th scope="row">Any form of <span lang="bn">করা</span></th><td>No forms in the finished file</td><td>235 forms lead to it</td></tr>
+            <tr><th scope="row">Files to install for Bangla books</th><td>Two, and you switch between them</td><td>One</td></tr>
+            <tr><th scope="row">Bangla words you can look up at once</th><td>50,928 in English or 46,552 in Bangla</td><td>88,481</td></tr>
+            <tr><th scope="row"><span lang="bn">ভাত</span> in English</th><td><span lang="bn">CHOPSUEYমুরগিবা গোমাংস</span></td><td>cooked rice</td></tr>
+            <tr><th scope="row"><span lang="bn">ভালোবাসা</span> in English</th><td>No entry</td><td>to love</td></tr>
+            <tr><th scope="row">Bangla definitions</th><td>One block of text with abbreviations such as <span lang="bn">বিণ.</span></td><td>Numbered senses, with <span lang="bn">বিশেষণ</span> written out</td></tr>
+            <tr><th scope="row">An English entry such as happy</th><td>Two Bangla meanings</td><td>Also pronunciation, forms, examples and an opposite</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
-    <!-- Coming Next Section -->
-    <section id="coming-next" class="coming-next">
-      <h2 class="section-title">Coming next: a fuller lookup page</h2>
-      <p class="section-lead">This is still being built and is not in v1.6.1. The meaning stays first, then pronunciation, word type, examples, opposites and origin where the sources have them.</p>
-      <div class="tabs-nav" role="tablist" id="next-tabs">
-        <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="next-en-bn" id="next-tab-en-bn">English ➔ Bangla</button>
-        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="next-bn-en" id="next-tab-bn-en">Bangla ➔ English</button>
-        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="next-bn-bn" id="next-tab-bn-bn">Bangla ➔ Bangla</button>
-      </div>
-      <div class="versus next-pane" id="next-en-bn" role="tabpanel" aria-labelledby="next-tab-en-bn">
-        <figure class="eink"><figcaption><b>Today</b></figcaption>
-          <div class="entry"><p><b>happy</b></p><ol><li lang="bn">সুখী</li><li lang="bn">আনন্দময়</li></ol></div></figure>
-        <figure class="eink eink-new"><figcaption><b>Next</b> preview</figcaption>
-          <div class="entry"><p><b>happy</b> /ˈhæpi/ <i>adjective</i></p><p lang="bn"><b>সুখী, আনন্দময়</b></p><p class="gap"><small>FORMS</small> happier, happiest</p><p class="gap"><small>IN ENGLISH</small></p><p class="in"><b>1</b> enjoying or showing or marked by joy or pleasure: <i>a happy smile</i><br><small>opposite:</small> unhappy</p><p class="in"><b>2</b> marked by good fortune: <i>a happy outcome</i><br><small>similar:</small> felicitous</p></div></figure>
-      </div>
-      <div class="versus next-pane" id="next-bn-en" role="tabpanel" aria-labelledby="next-tab-bn-en" hidden>
-        <figure class="eink"><figcaption><b>Today</b></figcaption>
-          <div class="entry"><p lang="bn"><b>মহিলা</b></p><ol><li>FEMALE MALE</li><li>WOMANED</li><li>WOMANS</li><li>WOMANING</li></ol></div></figure>
-        <figure class="eink eink-new"><figcaption><b>Next</b> preview</figcaption>
-          <div class="entry"><p><b lang="bn">মহিলা</b> /mahilā/ <i>noun</i></p><p><b>female</b></p><p class="gap"><small>ORIGIN</small> Sanskrit <span lang="bn">√মহ্ (=পূজা) + ইল +আ</span></p></div></figure>
-      </div>
-      <div class="versus next-pane" id="next-bn-bn" role="tabpanel" aria-labelledby="next-tab-bn-bn" hidden>
-        <figure class="eink"><figcaption><b>Today</b></figcaption>
-          <div class="entry" lang="bn"><p><b>শৈল</b></p><p>শৈল [ śaila ] বি. পর্বত।</p><p>☐ বিণ. 1 শিলাসম্বন্ধীয়; 2 শিলাজাত; 3 পর্বতসম্বন্ধীয়।</p><p>[সং. শিলা + অ]।</p><p>শৈলজ বিণ. পর্বতজাত, পর্বতীয়।</p><p>শৈলজা বিণ. (স্ত্রী.) পর্বতে জাতা।</p></div></figure>
-        <figure class="eink eink-new"><figcaption><b>Next</b> preview</figcaption>
-          <div class="entry" lang="bn"><p><b>শৈল</b> /śaila/</p><p><i>বিশেষ্য</i> পর্বত</p><p><i>বিশেষণ</i></p><p class="in"><b>১</b> শিলাসম্বন্ধীয়<br><b>২</b> শিলাজাত<br><b>৩</b> পর্বতসম্বন্ধীয়</p><p class="gap"><small>উৎস</small> সংস্কৃত শিলা + অ</p><p class="gap"><small>সম্পর্কিত শব্দ</small></p><p class="in"><b>শৈলজ</b> <i>বিশেষণ</i> পর্বতজাত, পর্বতীয়<br><b>শৈলজা</b> <i>বিশেষণ</i> (স্ত্রীলিঙ্গ) পর্বতে জাতা</p></div></figure>
-      </div>
-      <p class="kindle-hint">Browser previews of the draft layout. The শৈল entry is shortened here.</p>
+    <!-- Endings Section -->
+    <section id="endings">
+      <h2 class="section-title">Tap ভাতের. Get ভাত.</h2>
+      <p class="section-lead">Bangla words rarely appear bare. Since v1.6.1 the ending comes loose and the right entry opens. <span lang="bn">করা</span> alone answers to 235 forms.</p>
+      <div class="word-chips" id="word-chips" role="group" aria-label="Choose a word to tap"></div>
+      <canvas class="ending-cloth" id="ending-cloth" role="img" aria-label="The tapped word woven in thread, with its ending in gold"></canvas>
+      <ol class="codepoints codepoints-center" id="ending-codes" aria-label="Characters of the tapped word; the ending is struck out"></ol>
+      <p class="ending-sum" id="ending-sum" aria-live="polite"></p>
+      <p class="kindle-hint">If a word fails on your Kindle, please <a href="https://github.com/tahmidxp96/Shobdo-Vandar/issues">tell us</a>.</p>
     </section>
 
     <!-- Poster Section -->
     <section id="poster" class="poster-section">
-      <a class="poster-link" href="assets/poster.png"><img src="assets/poster.png" width="1600" height="2000" loading="lazy" alt="Poster: the word ভাতের woven on indigo Jamdani cloth, its ending coming loose as gold threads. Tap ভাতের, get ভাত. Shobdo Vandar v1.6.1."></a>
+      <a class="poster-link" href="assets/poster.png"><img src="assets/poster.png" width="1600" height="2000" loading="lazy" alt="Poster: ভাত in white thread and cooked rice in gold, on two pieces of indigo cloth being sewn together with red thread. One tap, both languages. Shobdo Vandar v1.7.0."></a>
       <div class="poster-text">
         <h2>Hang it, share it</h2>
-        <p>The poster for v1.6.1 is woven by the same loom code as the cloth on this page. Jamdani weavers place each motif by counting threads, which makes every motif a bitmap.</p>
+        <p>The poster for v1.7.0 is woven by the same loom code as the cloth on this page. Jamdani weavers place each motif by counting threads, which makes every motif a bitmap.</p>
         <div class="hero-ctas">
           <a class="btn btn-primary" href="assets/poster.png" download="shobdo-vandar-poster.png">Download the poster</a>
           <a class="btn btn-secondary" href="assets/poster-wide.png" download="shobdo-vandar-poster-wide.png">Wide version</a>
@@ -205,7 +191,7 @@
             <span id="release-status-text"><span class="release-loader">⏳</span>Loading latest release details from GitHub...</span>
           </div>
           <div id="release-meta-container" style="display: none;">
-            Latest Release: <span class="release-version-tag" id="release-ver-tag">v1.6.1</span> 
+            Latest Release: <span class="release-version-tag" id="release-ver-tag">v1.7.0</span> 
             (<span id="release-date">December 2026</span>)
           </div>
         </div>
@@ -216,7 +202,7 @@
             <h3>English ➔ Bangla</h3>
             <span class="lang-tag">en-bn</span>
           </div>
-          <p class="text-secondary">Comprehensive vocabulary including POS markings, pronunciation guides, and rich synonym definitions.</p>
+          <p class="text-secondary">For English books. The Bangla meaning comes first, then pronunciation, word forms, examples, similar words and opposites.</p>
           <div class="card-stats">
             <div class="stat-item">
               <span class="stat-label">Entries</span>
@@ -224,10 +210,10 @@
             </div>
             <div class="stat-item">
               <span class="stat-label">File Size</span>
-              <span class="stat-val">~10.2 MB</span>
+              <span class="stat-val" data-size>~19.3 MB</span>
             </div>
           </div>
-          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_en-bn_v1.6.1.mobi" class="btn btn-primary card-download-btn" id="dl-en-bn" download>
+          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.0/Shobdo_Vandar_en-bn_v1.7.0.mobi" class="btn btn-primary card-download-btn" id="dl-en-bn" download>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
             </svg>
@@ -235,49 +221,24 @@
           </a>
         </div>
 
-        <!-- Bangla-to-English Card -->
+        <!-- Bangla Card -->
         <div class="download-card">
           <div class="card-lang">
-            <h3>Bangla ➔ English</h3>
-            <span class="lang-tag">bn-en</span>
+            <h3>Bangla ➔ English + Bangla</h3>
+            <span class="lang-tag">bn</span>
           </div>
-          <p class="text-secondary">Accurate translations and equivalents for native Bengali terms designed for global readers.</p>
+          <p class="text-secondary">For Bangla books. The English meaning comes first, then the Bangla definition, word origin and phrases.</p>
           <div class="card-stats">
             <div class="stat-item">
               <span class="stat-label">Entries</span>
-              <span class="stat-val">50,928</span>
+              <span class="stat-val">88,481</span>
             </div>
             <div class="stat-item">
               <span class="stat-label">File Size</span>
-              <span class="stat-val">~12.2 MB</span>
+              <span class="stat-val" data-size>~32.5 MB</span>
             </div>
           </div>
-          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_bn-en_v1.6.1.mobi" class="btn btn-primary card-download-btn" id="dl-bn-en" download>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
-            </svg>
-            Download .mobi
-          </a>
-        </div>
-
-        <!-- Bangla-to-Bangla Card -->
-        <div class="download-card">
-          <div class="card-lang">
-            <h3>Bangla ➔ Bangla</h3>
-            <span class="lang-tag">bn-bn</span>
-          </div>
-          <p class="text-secondary">Monolingual dictionary providing grammar outlines, etymological roots, and Sanskrit breakdowns.</p>
-          <div class="card-stats">
-            <div class="stat-item">
-              <span class="stat-label">Entries</span>
-              <span class="stat-val">46,552</span>
-            </div>
-            <div class="stat-item">
-              <span class="stat-label">File Size</span>
-              <span class="stat-val">~20.3 MB</span>
-            </div>
-          </div>
-          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_bn-bn_v1.6.1.mobi" class="btn btn-primary card-download-btn" id="dl-bn-bn" download>
+          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.0/Shobdo_Vandar_bn_v1.7.0.mobi" class="btn btn-primary card-download-btn" id="dl-bn" download>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
             </svg>
@@ -376,7 +337,7 @@
             └── documents/<br>
             &nbsp;&nbsp;&nbsp;&nbsp;└── dictionaries/<br>
             &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── Shobdo_Vandar_en-bn...mobi<br>
-            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── ...
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── Shobdo_Vandar_bn...mobi
           </div>
         </div>
 
@@ -386,7 +347,8 @@
           <h3>Activate in Settings</h3>
           <p>Eject your device safely, then navigate to:<br>
           <strong>Settings ➔ Language & Dictionaries ➔ Dictionaries</strong>.<br>
-          Select Shobdo Vandar as the active lookup library for English and Bangla.</p>
+          Choose <strong>Shobdo Vandar English-to-Bangla Dictionary</strong> for English and <strong>Shobdo Vandar Bangla Dictionary</strong> for Bangla.</p>
+          <p>Coming from an older version? Delete its Shobdo Vandar files from the Kindle first.</p>
         </div>
 
       </div>

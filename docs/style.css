@@ -898,7 +898,7 @@ section > .section-title:not(:has(+ .section-lead)) { margin-bottom: 3rem; }
 .section-lead { max-width: 44rem; margin: 0 auto 2.5rem; text-align: center; color: var(--text-secondary); font-size: 1.15rem; text-wrap: pretty; }
 
 /* Each main section opens with a woven border */
-#whats-new::before, #coming-next::before, #downloads::before, #architecture::before, #installation::before, #development::before {
+#whats-new::before, #fuller-pages::before, #endings::before, #downloads::before, #architecture::before, #installation::before, #development::before {
   content: '';
   position: absolute;
   top: 0;
@@ -946,9 +946,12 @@ button.btn-secondary { font-family: var(--font-heading); }
 .kindle-tip { font-size: 0.85rem; color: #55555c; }
 .kindle-word { font: inherit; color: inherit; background: none; border: 0; border-bottom: 2px dashed #17171a; padding: 0 1px; }
 .kindle-word:hover { background: #d5d4cb; }
-.kindle-word.is-tapped { background: var(--print); color: var(--paper); }
+.kindle-word.is-tapped, .kindle-word.is-tapped:hover { background: var(--print); color: var(--paper); }
 .kindle-popup { background: #fbfbf8; border: 2px solid var(--print); border-radius: 4px; font-size: 0.9rem; box-shadow: none; bottom: 0.75rem; left: 0.75rem; right: 0.75rem; }
-.kindle-popup-word { font-size: 1.1rem; }
+.kindle-popup-word { font-size: 1.1rem; font-weight: 400; }
+.kindle-popup small { font-weight: 700; }
+.kindle-popup .in small { font-weight: 400; }
+.kindle-popup .gap { margin-top: 0.3rem; }
 .kindle-popup-details { color: var(--print); }
 .kindle-popup-close { background: none; border: 0; font-size: 1.3rem; line-height: 1; padding: 0 0.3rem; color: #55555c; }
 
@@ -962,17 +965,13 @@ button.btn-secondary { font-family: var(--font-heading); }
 .ending-sum i { font-style: normal; font-weight: 400; color: var(--sky); }
 .ending-sum s { color: var(--zari); text-decoration: none; }
 .versus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; }
-.versus[hidden] { display: none; }
 .eink { display: flex; flex-direction: column; background: var(--paper); color: var(--print); border: 14px solid #1d1d20; border-radius: 16px; padding: 1.25rem 1.4rem 1.4rem; font-family: var(--font-print); }
 .eink figcaption { font: 1rem var(--font-body); color: #55555c; border-bottom: 1px solid #b9b8b0; padding-bottom: 0.5rem; margin-bottom: 1rem; }
 .eink figcaption b { color: var(--print); font-size: 1.15rem; }
-.eink-line { font-size: 1.35rem; margin-bottom: 1.25rem; }
-.eink-line mark { background: var(--print); color: var(--paper); padding: 0.05em 0.25em; }
-.eink-popup { margin-top: auto; min-height: 11rem; background: #fbfbf8; border: 2px solid var(--print); border-radius: 4px; padding: 0.9rem 1.1rem; font-size: 1.1rem; transition: opacity 0.4s, transform 0.4s; }
-.eink-popup b { font-size: 1.3rem; }
-.eink-popup.is-waiting { opacity: 0; transform: translateY(12px); }
-.eink-miss { border-style: dashed; color: #55555c; }
-.eink-miss b { font-weight: 400; }
+.eink-stack { display: grid; gap: 2rem; }
+.versus-spaced { margin-top: 2rem; }
+.eink .entry { transition: opacity 0.4s, transform 0.4s; }
+.eink .entry.is-waiting { opacity: 0; transform: translateY(12px); }
 .kindle-hint { font-size: 0.95rem; margin-top: 1.25rem; }
 .table-scroll { overflow-x: auto; margin-top: 3rem; }
 .compare { width: 100%; border-collapse: collapse; font-size: 1.1rem; }
@@ -982,8 +981,7 @@ button.btn-secondary { font-family: var(--font-heading); }
 .compare td { color: var(--text-muted); }
 .compare td:last-child { color: var(--cotton); font-weight: 600; }
 
-/* Coming next */
-#next-tabs { justify-content: center; }
+/* Dictionary entries */
 .entry { font-size: 1.15rem; line-height: 1.55; }
 .entry ol { padding-left: 1.6rem; }
 .entry .gap { margin-top: 0.6rem; }
@@ -998,6 +996,9 @@ button.btn-secondary { font-family: var(--font-heading); }
 .poster-text p { color: var(--text-secondary); margin-bottom: 1.75rem; font-size: 1.15rem; }
 .poster-text .hero-ctas { flex-wrap: wrap; justify-content: flex-start; }
 
+#downloads .download-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#join-cloth { background: none; }
+@media (max-width: 768px) { #downloads .download-grid { grid-template-columns: minmax(0, 1fr); } #join-cloth { height: 300px; } }
 @media (min-width: 1025px) {
   /* The Kindle lies on the lower part of the cloth */
   .hero-visual { margin-top: -278px; justify-content: flex-end; }
@@ -1016,7 +1017,6 @@ button.btn-secondary { font-family: var(--font-heading); }
   .versus, .poster-section { grid-template-columns: minmax(0, 1fr); }
   .poster-section { gap: 2rem; }
   .ending-cloth { height: 220px; }
-  .eink-popup { min-height: 0; }
   .release-info-bar { flex-direction: column; align-items: flex-start; gap: 0.25rem; padding: 1rem; }
   .compare { font-size: 1rem; }
   .compare th, .compare td { padding-right: 0.6rem; }
