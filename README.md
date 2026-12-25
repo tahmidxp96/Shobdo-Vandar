@@ -188,6 +188,14 @@ Below are the step-by-step instructions for setting up the toolchain on your pre
    ```bash
    python3 kindle_dictionary_builder.py -c
    ```
+   * Also build one merged Bangla dictionary (`bn`), which shows the English meaning and then the Bangla definition. This is a test build and not part of the releases:
+   ```bash
+   python3 kindle_dictionary_builder.py --merged
+   ```
+   * Leave a source out of every dictionary, for example the MuntashirAkon Bangla definitions:
+   ```bash
+   python3 kindle_dictionary_builder.py --merged --without MuntashirAkon
+   ```
 
 4. **Preview Dictionary Layouts Directly in Terminal**:
    You can verify how an entry is displayed on Kindle popups and full-page layouts using the terminal lookup previewer:

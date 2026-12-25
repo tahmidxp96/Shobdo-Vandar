@@ -37,6 +37,7 @@ LOOKUPS = {
     },
     'bn-en': BANGLA_LOOKUPS,
     'bn-bn': BANGLA_LOOKUPS,
+    'bn': BANGLA_LOOKUPS,   # the merged Bangla dictionary, built only with --merged
 }
 
 
@@ -201,10 +202,20 @@ def check_file(path, lookups):
             if canonical(tapped) not in dictionary.positions and not dictionary.reaches(tapped, headword)]
 
 
+def describe(path):
+    """The figures that decide how much work a lookup is, to compare one build with another."""
+    dictionary = Dictionary(path)
+    lists = sum(1 for n in range(len(dictionary.inflections.entries)) if dictionary.inflections.values(n, TAG_RULE))
+    return (f"{os.path.getsize(path) / 1e6:.1f} MB, {len(dictionary.headwords.entries):,} headwords, "
+            f"{lists:,} lists of word forms")
+
+
 def main():
     build_dir = sys.argv[1] if len(sys.argv) > 1 else 'build'
     failed = False
     for direction, lookups in LOOKUPS.items():
+        if direction == 'bn' and not os.path.isdir(os.path.join(build_dir, direction)):
+            continue
         paths = glob.glob(os.path.join(build_dir, direction, '*.mobi'))
         if not paths:
             print(f"FAIL {direction}: no .mobi file in {os.path.join(build_dir, direction)}")
@@ -215,6 +226,7 @@ def main():
                 print(f"FAIL {direction}: {problem}")
             if not problems:
                 print(f"OK   {direction}: all {len(lookups)} inflected words can be looked up")
+                print(f"     {direction}: {describe(path)}")
             failed = failed or bool(problems)
     return 1 if failed else 0
 
