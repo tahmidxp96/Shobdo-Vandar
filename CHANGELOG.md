@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.7.1] - 2026-12-26
+
+The words and lookup pages are the same as in v1.7.0. If you install it, delete the v1.7.0 files from your Kindle and choose the new ones in its dictionary settings.
+
+### Changed
+- Much smaller files: Bangla is 13.8 MB instead of 32.6 MB, and English–Bangla is 13.9 MB instead of 19.3 MB. The old files carried a copy of their source that a Kindle never reads.
+- The dictionaries build in about half the time, and `tools/build_on_mac.sh` runs the tests, the build and the lookup check on a Mac.
+
+### Fixed
+- Corrected the credits and licences of the word lists, and named the ones whose licence is not confirmed.
+
+---
+
 ## [1.7.0] - 2026-12-25
 
 ### Added
