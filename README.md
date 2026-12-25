@@ -92,7 +92,9 @@ python3 kindle_dictionary_builder.py
 
 | Command | What it does |
 | :--- | :--- |
-| `python3 kindle_dictionary_builder.py` | Builds all three dictionaries from the source data |
+| `python3 kindle_dictionary_builder.py` | Builds both dictionaries, English–Bangla and Bangla, from the source data |
+| `python3 kindle_dictionary_builder.py --separate` | Also builds Bangla–English and Bangla–Bangla as separate dictionaries |
+| `python3 kindle_dictionary_builder.py --without MuntashirAkon` | Leaves one source out of every dictionary |
 | `python3 kindle_dictionary_builder.py -c` | Compiles again without reading the source data |
 | `python3 kindle_dictionary_builder.py -p "হিতৈষী"` | Previews one entry in the terminal |
 | `python3 check_dictionaries.py` | Checks that common inflected words open the right entry in the finished files |
@@ -142,7 +144,7 @@ The project is also a worked example for anyone making a Kindle dictionary in an
 
 ## Where the words come from
 
-The three dictionaries hold 197,053 entries, merged from these sources.
+The two dictionaries hold 182,441 entries, merged from these sources.
 
 <details>
 <summary><b>Sources, record counts and licences</b></summary>

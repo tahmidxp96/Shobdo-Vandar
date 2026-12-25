@@ -5,15 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.7.0] - 2026-12-25
 
 ### Added
-- 5,647 new Bangla words in the Bangla-to-English dictionary, from the Bengali section of English Wiktionary (CC BY-SA 4.0).
+- One Bangla dictionary (`bn`) replaces the separate Bangla-to-English and Bangla-to-Bangla files. A tap shows the English meaning first, then the Bangla definition. **Remove the two older Bangla files from your Kindle and choose the new one in its dictionary settings.**
+- A fuller lookup page. English words show pronunciation, word type, irregular forms, examples, similar words and opposites (from WordNet and CMUdict). Bangla words show pronunciation, numbered senses, origin, phrases and related words.
+- A cover and a how-to-read page in each dictionary.
+- When a Bangla word has a meaning in only one language and may be a form of another word, the entry names that word and gives the missing meaning.
+- `--separate` still builds the two Bangla dictionaries on their own, and `--without SOURCE` leaves a source out.
+- 5,647 new Bangla words with English meanings, from the Bengali section of English Wiktionary (CC BY-SA 4.0).
 - Entries spelled like a form of a common verb also name the verb (নাও: "form of নেওয়া: to take", then "boat").
 - `tools/build_wiktionary.py` rebuilds the Wiktionary data from a newer extract.
 
 ### Changed
-- 4,288 existing Bangla-to-English words now show Wiktionary's meanings, with word type and pronunciation (ভাত: "cooked rice", not "CHOPSUEY").
+- 4,288 existing Bangla words now show Wiktionary's meanings, with word type and pronunciation (ভাত: "cooked rice", not "CHOPSUEY").
 
 ---
 

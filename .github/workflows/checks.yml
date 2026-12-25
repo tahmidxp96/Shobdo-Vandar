@@ -48,7 +48,7 @@ jobs:
           sudo installer -pkg KindlePreviewerInstaller.pkg -target /
 
       - name: Build dictionaries
-        run: python3 kindle_dictionary_builder.py --merged
+        run: python3 kindle_dictionary_builder.py
 
       - name: Look up inflected words in the compiled files
         shell: bash   # stops when the check fails, not only when sed does

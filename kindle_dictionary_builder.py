@@ -1943,7 +1943,7 @@ def main():
     parser.add_argument('-c', '--compile-only', action='store_true', help="Skip database ingestion and only compile XHTML/OPF files from existing database.")
     parser.add_argument('-p', '--preview', type=str, metavar="WORD", help="Query a word and display a beautiful terminal preview of its Kindle layout.")
     parser.add_argument('--cleanup', action='store_true', help="Drop staging tables and vacuum database post-build to reduce disk footprint.")
-    parser.add_argument('--merged', action='store_true', help="Also build 'bn', one Bangla dictionary with English meanings and Bangla definitions together.")
+    parser.add_argument('--separate', action='store_true', help="Also build Bangla-to-English (bn-en) and Bangla-to-Bangla (bn-bn) as separate dictionaries.")
     parser.add_argument('--without', action='append', default=[], metavar="SOURCE", help="Leave a source out of every dictionary, such as MuntashirAkon. Rebuilds the database.")
     args = parser.parse_args()
     
@@ -1983,10 +1983,10 @@ def main():
         log_step(4, "Compiling Kindle XHTML Shards & OPF Configs")
         start = time.time()
         
-        # --merged adds one Bangla file that holds both Bangla dictionaries
-        names = {'en-bn': 'English-to-Bangla', 'bn-en': 'Bangla-to-English', 'bn-bn': 'Bangla-to-Bangla'}
-        if args.merged:
-            names['bn'] = 'Bangla (merged)'
+        # The Bangla dictionary holds the Bangla-English and Bangla-Bangla entries. --separate also builds each alone.
+        names = {'en-bn': 'English-to-Bangla', 'bn': 'Bangla'}
+        if args.separate:
+            names.update({'bn-en': 'Bangla-to-English', 'bn-bn': 'Bangla-to-Bangla'})
         for direction in names:
             KindleDictionaryCompiler(
                 output_dir=os.path.join(BUILD_DIR, direction),

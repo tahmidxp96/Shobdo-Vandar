@@ -79,8 +79,7 @@ jobs:
         with:
           files: |
             build/en-bn/*.mobi
-            build/bn-en/*.mobi
-            build/bn-bn/*.mobi
+            build/bn/*.mobi
           draft: false
           prerelease: false
           body_path: latest_notes.md

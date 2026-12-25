@@ -30,14 +30,15 @@ BANGLA_LOOKUPS = {
     # Kindle selects the দাঁড়ি along with the last word of a sentence
     'ভাত।': 'ভাত', 'করেছে।': 'করা',
 }
+OPTIONAL = {'bn-en', 'bn-bn'}   # built only with --separate
 LOOKUPS = {
     'en-bn': {
         'walked': 'walk', 'children': 'child', 'stopped': 'stop', 'cities': 'city',
         'went': 'go', 'books': 'book', 'armouries': 'armoury',
     },
+    'bn': BANGLA_LOOKUPS,
     'bn-en': BANGLA_LOOKUPS,
     'bn-bn': BANGLA_LOOKUPS,
-    'bn': BANGLA_LOOKUPS,   # the merged Bangla dictionary, built only with --merged
 }
 
 
@@ -214,7 +215,7 @@ def main():
     build_dir = sys.argv[1] if len(sys.argv) > 1 else 'build'
     failed = False
     for direction, lookups in LOOKUPS.items():
-        if direction == 'bn' and not os.path.isdir(os.path.join(build_dir, direction)):
+        if direction in OPTIONAL and not os.path.isdir(os.path.join(build_dir, direction)):
             continue
         paths = glob.glob(os.path.join(build_dir, direction, '*.mobi'))
         if not paths:
