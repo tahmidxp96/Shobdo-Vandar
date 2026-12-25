@@ -7,6 +7,29 @@ A developer-centric reference project and high-performance compilation pipeline 
 [![Python Version](https://img.shields.io/badge/python-3.8+-blue.svg?logo=python&style=for-the-badge&color=FFD43B)](https://www.python.org/)
 [![Kindle Compatible](https://img.shields.io/badge/format-Kindle%20MOBI-orange.svg?style=for-the-badge)](https://www.amazon.com/gp/feature.html?ie=UTF8&docId=1000765211)
 
+[![Poster for v1.6.1: the word ভাতের woven on indigo Jamdani cloth, its ending coming loose as gold threads](docs/assets/poster-wide.png)](https://tahmidxp96.github.io/Shobdo-Vandar/#whats-new)
+
+---
+
+## ✨ What's New in v1.6.1
+
+Bangla words usually carry endings, and v1.6.0 shipped without the list that leads from each form to its headword. In v1.6.1, tapping ভাতের opens ভাত.
+
+![The same four words tapped in v1.6.0 and v1.6.1](docs/assets/comparison.png)
+
+| When you tap | v1.6.0 | v1.6.1 |
+| :--- | :--- | :--- |
+| A noun with an ending, নদীর | Nothing found | Opens **নদী** |
+| A verb in use, খেয়েছি | Nothing found | Opens **খাওয়া** |
+| The last word of a sentence, ভাত। | Nothing found, because Kindle selects the দাঁড়ি too | Opens **ভাত** |
+| A word an old font conversion misspelled, অকস্মাৎ | Filed under অকস্মাত্ | Filed under **অকস্মাৎ** |
+| An English plural, armouries | An entry with no meaning | Opens **armoury**, অস্ত্রাগার |
+| Any form of করা | No forms in the finished file | 235 forms lead to it |
+
+The Bangla rows are from the Bangla-to-Bangla dictionary. These files have not been tried on a physical Kindle yet, so if a word fails on yours, please [open an issue](https://github.com/tahmidxp96/Shobdo-Vandar/issues).
+
+**Coming next, not in v1.6.1:** a fuller lookup page with pronunciation, word type, examples, opposites and origin. [See the preview](https://tahmidxp96.github.io/Shobdo-Vandar/#coming-next), try the endings yourself, or get the [poster](docs/assets/poster.png).
+
 ---
 
 ## 📖 The Kindle Dictionary Blueprint

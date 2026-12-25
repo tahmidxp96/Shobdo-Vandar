@@ -5,26 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Shobdo Vandar (শব্দ ভান্ডার) - High-Performance Kindle Dictionaries</title>
   <meta name="description" content="A developer-centric reference project and high-performance compilation pipeline showing how to build custom, search-compliant Kindle bilingual and monolingual dictionaries.">
+  <meta property="og:title" content="Shobdo Vandar (শব্দ ভান্ডার)">
+  <meta property="og:description" content="Free English and Bangla dictionaries for Kindle. New in v1.6.1: tap ভাতের and ভাত opens.">
+  <meta property="og:image" content="https://tahmidxp96.github.io/Shobdo-Vandar/assets/poster-wide.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
-  <!-- Floating Background Letter Artifacts -->
-  <div class="bg-decorations">
-    <div class="floating-letter letter-1">A</div>
-    <div class="floating-letter letter-2 bangla">অ</div>
-    <div class="floating-letter letter-3">W</div>
-    <div class="floating-letter letter-4 bangla">ক</div>
-    <div class="floating-letter letter-5">Z</div>
-    <div class="floating-letter letter-6 bangla">আ</div>
-    <div class="floating-letter letter-7">X</div>
-    <div class="floating-letter letter-8 bangla">খ</div>
-    
-    <!-- Glowing background blur blobs -->
-    <div class="glow-blob blob-1"></div>
-    <div class="glow-blob blob-2"></div>
-    <div class="glow-blob blob-3"></div>
-  </div>
 
   <!-- Navigation Bar -->
   <header class="navbar" id="site-header">
@@ -37,6 +24,7 @@
         <span>Shobdo Vandar</span>
       </a>
       <ul class="nav-links">
+        <li><a href="#whats-new">What's new</a></li>
         <li><a href="#downloads">Downloads</a></li>
         <li><a href="#architecture">Architecture</a></li>
         <li><a href="#installation">Installation</a></li>
@@ -53,9 +41,15 @@
 
   <!-- Hero Section -->
   <main>
+    <!-- The loom: weaves a word stitch by stitch, see loom.js -->
+    <div class="loom" id="loom">
+      <canvas id="loom-cloth" role="img" aria-label="The words শব্দ ভান্ডার woven in white thread on indigo Jamdani cloth"></canvas>
+      <svg class="shuttle" id="loom-shuttle" viewBox="0 0 96 20" aria-hidden="true"><path d="M0 10C20 0 34 0 48 0s28 0 48 10C76 20 62 20 48 20S20 20 0 10z" fill="#e8b98a"/><path d="M0 10c20 10 34 10 48 10s28 0 48-10c-20 5-34 5-48 5S20 15 0 10z" fill="#b9814f"/><rect x="28" y="6" width="40" height="7" rx="3.5" fill="#6b4224"/><rect x="33" y="7" width="30" height="5" rx="2.5" fill="#fbf8ef"/></svg>
+    </div>
+
     <section class="hero" id="hero-section">
       <div class="hero-content">
-        <div class="badge">Open Source Kindle Dictionaries</div>
+        <ol class="codepoints" id="weave-codes" aria-label="The Unicode characters in this word"></ol>
         <h1 class="hero-title">Breathe Life into Kindle Reading.</h1>
         <p class="hero-desc">
           Shobdo Vandar is a developer-centric reference project and high-performance compilation pipeline that stages, deduplicates, and compiles rich English & Bangla lexicographical datasets into high-fidelity, search-compliant Kindle dictionary formats.
@@ -74,6 +68,14 @@
             Repository
           </a>
         </div>
+        <form class="weave-form" id="weave-form">
+          <label for="weave-input">Weave your own word</label>
+          <div class="weave-row">
+            <input id="weave-input" type="text" maxlength="18" placeholder="শব্দ ভান্ডার" autocomplete="off" spellcheck="false">
+            <button type="submit" class="btn btn-secondary">Weave</button>
+          </div>
+          <p class="conjunct-note" id="weave-conjuncts"></p>
+        </form>
       </div>
 
       <!-- Kindle Interactive Simulator -->
@@ -85,25 +87,108 @@
               <span>12:00 PM</span>
             </div>
             <div class="kindle-text-content">
-              <p>Kindle e-readers allow readers to lookup meanings on-the-fly. If you encounter a <span class="kindle-word" data-word="benevolent">benevolent</span> guide or read classic Bengali <span class="kindle-word" data-word="literature">literature</span>, the instant pop-up window decodes the word seamlessly. Simply click the underlined words to test how our compiled <span class="kindle-word" data-word="dictionary">dictionary</span> files display definitions inside the Kindle preview lookup pane!</p>
+              <p lang="bn"><button class="kindle-word" data-word="nodir">নদীর</button> ধারে সন্ধ্যা নামছে। আমরা <button class="kindle-word" data-word="kheyechhi">খেয়েছি</button>, এবার তোমরা বসো। আজ রান্না হয়েছে শুধু <button class="kindle-word" data-word="bhat-dari">ভাত।</button> কাজটি তিনি একাই <button class="kindle-word" data-word="korechhilen">করেছিলেন</button> বলে শুনেছি।</p>
               <br>
-              <p>বাংলা শব্দভাণ্ডার সমৃদ্ধ করতে আমরা এই প্রকল্পে বিশদ বিশ্লেষণ করেছি। উদাহরণস্বরূপ, যদি আপনি একজন <span class="kindle-word" data-word="হিতৈষী">হিতৈষী</span> ব্যক্তির খোঁজ করেন, তবে তার পরিচয় এবং সঠিক বাংলা <span class="kindle-word" data-word="অভিধান">অভিধান</span> অর্থ সহজেই জানা সম্ভব হবে।</p>
+              <p>The old <button class="kindle-word" data-word="armouries">armouries</button> stood empty that winter.</p>
+              <br>
+              <p class="kindle-tip">Tap an underlined word.</p>
             </div>
             
             <!-- Dynamic Kindle Popup Panel -->
             <div class="kindle-popup" id="kindle-lookup-popup">
               <div class="kindle-popup-header">
                 <span id="popup-dict-source">Shobdo Vandar Dictionary</span>
-                <span class="kindle-popup-close" id="popup-close-btn">&times;</span>
+                <button class="kindle-popup-close" id="popup-close-btn" aria-label="Close">&times;</button>
               </div>
               <div class="kindle-popup-word" id="popup-word-title">Word</div>
               <div class="kindle-popup-details">
-                <span class="kindle-popup-pos" id="popup-word-pos">pos</span>
-                <span id="popup-word-def">Definition text goes here.</span>
+                <span id="popup-word-def"></span>
               </div>
             </div>
           </div>
           <div class="kindle-bezel-text">KINDLE</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- What's New Section -->
+    <section id="whats-new" class="whats-new">
+      <h2 class="section-title">Tap ভাতের. Get ভাত.</h2>
+      <p class="section-lead">Bangla words rarely appear bare. They carry endings, and v1.6.0 shipped without the list that leads from each form to its headword. In v1.6.1 the ending comes loose and the right entry opens.</p>
+
+      <div class="word-chips" id="word-chips" role="group" aria-label="Choose a word to tap"></div>
+      <canvas class="ending-cloth" id="ending-cloth" role="img" aria-label="The tapped word woven in thread, with its ending in gold"></canvas>
+      <ol class="codepoints codepoints-center" id="ending-codes" aria-label="Characters of the tapped word; the ending is struck out"></ol>
+      <p class="ending-sum" id="ending-sum" aria-live="polite"></p>
+
+      <div class="versus">
+        <figure class="eink">
+          <figcaption><b>v1.6.0</b> before</figcaption>
+          <p class="eink-line" data-line lang="bn"></p>
+          <div class="eink-popup eink-miss" id="popup-old"></div>
+        </figure>
+        <figure class="eink eink-new">
+          <figcaption><b>v1.6.1</b> now</figcaption>
+          <p class="eink-line" data-line lang="bn"></p>
+          <div class="eink-popup" id="popup-new"></div>
+        </figure>
+      </div>
+      <p class="kindle-hint">Drawn from the dictionary data, with long entries shortened. These files have not been tried on a physical Kindle yet. If a word fails on yours, please <a href="https://github.com/tahmidxp96/Shobdo-Vandar/issues">tell us</a>.</p>
+
+      <div class="table-scroll">
+        <table class="compare">
+          <thead><tr><th scope="col">When you tap</th><th scope="col">v1.6.0</th><th scope="col">v1.6.1</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">A noun with an ending, <span lang="bn">নদীর</span></th><td>Nothing found</td><td>Opens <span lang="bn">নদী</span></td></tr>
+            <tr><th scope="row">A verb in use, <span lang="bn">খেয়েছি</span></th><td>Nothing found</td><td>Opens <span lang="bn">খাওয়া</span></td></tr>
+            <tr><th scope="row">The last word of a sentence, <span lang="bn">ভাত।</span></th><td>Nothing found, because Kindle selects the <span lang="bn">দাঁড়ি</span> too</td><td>Opens <span lang="bn">ভাত</span></td></tr>
+            <tr><th scope="row">A word an old font conversion misspelled, <span lang="bn">অকস্মাৎ</span></th><td>Filed under <span lang="bn">অকস্মাত্</span></td><td>Filed under <span lang="bn">অকস্মাৎ</span></td></tr>
+            <tr><th scope="row">An English plural, armouries</th><td>An entry with no meaning</td><td>Opens armoury, <span lang="bn">অস্ত্রাগার</span></td></tr>
+            <tr><th scope="row">Any form of <span lang="bn">করা</span></th><td>No forms in the finished file</td><td>235 forms lead to it</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Coming Next Section -->
+    <section id="coming-next" class="coming-next">
+      <h2 class="section-title">Coming next: a fuller lookup page</h2>
+      <p class="section-lead">This is still being built and is not in v1.6.1. The meaning stays first, then pronunciation, word type, examples, opposites and origin where the sources have them.</p>
+      <div class="tabs-nav" role="tablist" id="next-tabs">
+        <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="next-en-bn" id="next-tab-en-bn">English ➔ Bangla</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="next-bn-en" id="next-tab-bn-en">Bangla ➔ English</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="next-bn-bn" id="next-tab-bn-bn">Bangla ➔ Bangla</button>
+      </div>
+      <div class="versus next-pane" id="next-en-bn" role="tabpanel" aria-labelledby="next-tab-en-bn">
+        <figure class="eink"><figcaption><b>Today</b></figcaption>
+          <div class="entry"><p><b>happy</b></p><ol><li lang="bn">সুখী</li><li lang="bn">আনন্দময়</li></ol></div></figure>
+        <figure class="eink eink-new"><figcaption><b>Next</b> preview</figcaption>
+          <div class="entry"><p><b>happy</b> /ˈhæpi/ <i>adjective</i></p><p lang="bn"><b>সুখী, আনন্দময়</b></p><p class="gap"><small>FORMS</small> happier, happiest</p><p class="gap"><small>IN ENGLISH</small></p><p class="in"><b>1</b> enjoying or showing or marked by joy or pleasure: <i>a happy smile</i><br><small>opposite:</small> unhappy</p><p class="in"><b>2</b> marked by good fortune: <i>a happy outcome</i><br><small>similar:</small> felicitous</p></div></figure>
+      </div>
+      <div class="versus next-pane" id="next-bn-en" role="tabpanel" aria-labelledby="next-tab-bn-en" hidden>
+        <figure class="eink"><figcaption><b>Today</b></figcaption>
+          <div class="entry"><p lang="bn"><b>মহিলা</b></p><ol><li>FEMALE MALE</li><li>WOMANED</li><li>WOMANS</li><li>WOMANING</li></ol></div></figure>
+        <figure class="eink eink-new"><figcaption><b>Next</b> preview</figcaption>
+          <div class="entry"><p><b lang="bn">মহিলা</b> /mahilā/ <i>noun</i></p><p><b>female</b></p><p class="gap"><small>ORIGIN</small> Sanskrit <span lang="bn">√মহ্ (=পূজা) + ইল +আ</span></p></div></figure>
+      </div>
+      <div class="versus next-pane" id="next-bn-bn" role="tabpanel" aria-labelledby="next-tab-bn-bn" hidden>
+        <figure class="eink"><figcaption><b>Today</b></figcaption>
+          <div class="entry" lang="bn"><p><b>শৈল</b></p><p>শৈল [ śaila ] বি. পর্বত।</p><p>☐ বিণ. 1 শিলাসম্বন্ধীয়; 2 শিলাজাত; 3 পর্বতসম্বন্ধীয়।</p><p>[সং. শিলা + অ]।</p><p>শৈলজ বিণ. পর্বতজাত, পর্বতীয়।</p><p>শৈলজা বিণ. (স্ত্রী.) পর্বতে জাতা।</p></div></figure>
+        <figure class="eink eink-new"><figcaption><b>Next</b> preview</figcaption>
+          <div class="entry" lang="bn"><p><b>শৈল</b> /śaila/</p><p><i>বিশেষ্য</i> পর্বত</p><p><i>বিশেষণ</i></p><p class="in"><b>১</b> শিলাসম্বন্ধীয়<br><b>২</b> শিলাজাত<br><b>৩</b> পর্বতসম্বন্ধীয়</p><p class="gap"><small>উৎস</small> সংস্কৃত শিলা + অ</p><p class="gap"><small>সম্পর্কিত শব্দ</small></p><p class="in"><b>শৈলজ</b> <i>বিশেষণ</i> পর্বতজাত, পর্বতীয়<br><b>শৈলজা</b> <i>বিশেষণ</i> (স্ত্রীলিঙ্গ) পর্বতে জাতা</p></div></figure>
+      </div>
+      <p class="kindle-hint">Browser previews of the draft layout. The শৈল entry is shortened here.</p>
+    </section>
+
+    <!-- Poster Section -->
+    <section id="poster" class="poster-section">
+      <a class="poster-link" href="assets/poster.png"><img src="assets/poster.png" width="1600" height="2000" loading="lazy" alt="Poster: the word ভাতের woven on indigo Jamdani cloth, its ending coming loose as gold threads. Tap ভাতের, get ভাত. Shobdo Vandar v1.6.1."></a>
+      <div class="poster-text">
+        <h2>Hang it, share it</h2>
+        <p>The poster for v1.6.1 is woven by the same loom code as the cloth on this page. Jamdani weavers place each motif by counting threads, which makes every motif a bitmap.</p>
+        <div class="hero-ctas">
+          <a class="btn btn-primary" href="assets/poster.png" download="shobdo-vandar-poster.png">Download the poster</a>
+          <a class="btn btn-secondary" href="assets/poster-wide.png" download="shobdo-vandar-poster-wide.png">Wide version</a>
         </div>
       </div>
     </section>
@@ -120,8 +205,8 @@
             <span id="release-status-text"><span class="release-loader">⏳</span>Loading latest release details from GitHub...</span>
           </div>
           <div id="release-meta-container" style="display: none;">
-            Latest Release: <span class="release-version-tag" id="release-ver-tag">v1.6.0</span> 
-            (<span id="release-date">July 2026</span>)
+            Latest Release: <span class="release-version-tag" id="release-ver-tag">v1.6.1</span> 
+            (<span id="release-date">December 2026</span>)
           </div>
         </div>
 
@@ -135,14 +220,14 @@
           <div class="card-stats">
             <div class="stat-item">
               <span class="stat-label">Entries</span>
-              <span class="stat-val">94,348</span>
+              <span class="stat-val">93,960</span>
             </div>
             <div class="stat-item">
               <span class="stat-label">File Size</span>
               <span class="stat-val">~10.4 MB</span>
             </div>
           </div>
-          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.0/Shobdo_Vandar_en-bn_v1.6.0.mobi" class="btn btn-primary card-download-btn" id="dl-en-bn" download>
+          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_en-bn_v1.6.1.mobi" class="btn btn-primary card-download-btn" id="dl-en-bn" download>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
             </svg>
@@ -167,7 +252,7 @@
               <span class="stat-val">~6.4 MB</span>
             </div>
           </div>
-          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.0/Shobdo_Vandar_bn-en_v1.6.0.mobi" class="btn btn-primary card-download-btn" id="dl-bn-en" download>
+          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_bn-en_v1.6.1.mobi" class="btn btn-primary card-download-btn" id="dl-bn-en" download>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
             </svg>
@@ -192,7 +277,7 @@
               <span class="stat-val">~9.2 MB</span>
             </div>
           </div>
-          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.0/Shobdo_Vandar_bn-bn_v1.6.0.mobi" class="btn btn-primary card-download-btn" id="dl-bn-bn" download>
+          <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_bn-bn_v1.6.1.mobi" class="btn btn-primary card-download-btn" id="dl-bn-bn" download>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>
             </svg>
@@ -406,6 +491,7 @@
     </div>
   </footer>
 
+  <script src="loom.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
