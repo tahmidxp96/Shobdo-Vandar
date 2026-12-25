@@ -205,6 +205,20 @@ Below are the step-by-step instructions for setting up the toolchain on your pre
 
 ---
 
+## 🔎 What a Lookup Page Shows
+
+The meaning always comes first, so it is readable in the small pop-up without scrolling. The rest follows below it.
+
+| Dictionary | Parts of an entry |
+| --- | --- |
+| English–Bangla | pronunciation, word type, Bangla meanings, irregular forms, English senses with examples, similar words, opposites, and the basic word for plurals and past tenses |
+| Bangla–English | pronunciation in Latin letters, word type, English equivalents with the most common first, origin |
+| Bangla–Bangla | pronunciation in Latin letters, other forms, word type, numbered senses with examples, origin, phrases, related words |
+
+A part is left out when the sources have nothing for that word. The layout is in `entry_layout.py`. Its limits (`MAX_PHRASES` and others) keep entries short so that they open quickly.
+
+---
+
 ## 📊 Lexicon Architecture & Coverage
 
 The builder compiles custom dictionaries by normalising data across multiple staging references:
@@ -253,4 +267,6 @@ The builder and compilation pipeline scripts are distributed under the **MIT Lic
 * **Wiktionary Bilingual Dataset:** Collaborative community-driven definitions and bilingual translations from [Wiktionary](https://www.wiktionary.org/) (distributed under the CC-BY-SA 3.0 License). The Bangla-to-English entries are adapted from the Bengali section of [English Wiktionary](https://en.wiktionary.org/) by its contributors, extracted by [kaikki.org](https://kaikki.org/dictionary/Bengali/), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 * **Hunspell Spelling Dictionary:** Standardized Bengali spell-checker lemmas and orthographical reference definitions from [Hunspell](https://hunspell.github.io/) / [hunspell-bn](https://github.com/tushar-rishav/hunspell-bn) (distributed under the LGPL/GPL License).
 * **BoiBhai Monolingual Dictionary:** Crowdsourced and collaborative Bengali-to-Bengali monolingual dictionary containing pronunciation, etymology, ontology, and native definition data from [BoiBhai bn-dict-database](https://github.com/BoiBhai/bn-dict-database).
+* **Princeton WordNet 3.0:** English senses, examples, similar words and opposites from [WordNet](https://wordnet.princeton.edu/), Copyright 2006 by Princeton University (WordNet License). See `EnglishReference/`.
+* **CMU Pronouncing Dictionary:** English pronunciations from [CMUdict](http://www.speech.cs.cmu.edu/cgi-bin/cmudict), Copyright 1993-2008 Carnegie Mellon University (BSD style license). See `EnglishReference/`.
 * **MuntashirAkon Monolingual Dictionary:** Extensive Bangla-to-Bangla monolingual definitions and grammatical etymologies from [MuntashirAkon/BanglaDictionary](https://github.com/MuntashirAkon/BanglaDictionary) (distributed under the GNU GPL License).

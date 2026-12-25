@@ -16,8 +16,11 @@ import time
 import sqlite3
 import argparse
 import logging
+import shutil
 import unicodedata
 from xml.sax.saxutils import escape as xml_escape
+
+import entry_layout
 
 DB_NAME = 'lexicon.db'
 BUILD_DIR = './build'
@@ -1434,28 +1437,14 @@ class KindleDictionaryCompiler:
             self.index_name = 'bangla'
             self.title = f"Shobdo Vandar Bangla-to-Bangla Dictionary v{self.version}"
             
+        self.layout = entry_layout.EntryLayout(direction, db_name)
         os.makedirs(self.output_dir, exist_ok=True)
 
     def write_stylesheet(self):
         """Writes clean, minimalist stylesheet.css for Kindle."""
         css_path = os.path.join(self.output_dir, 'stylesheet.css')
         with open(css_path, 'w', encoding='utf-8') as f:
-            f.write("""
-            /* Georgia-serif e-ink popover styling */
-            body { font-family: Georgia, serif; margin: 0; padding: 2px 4px; line-height: 1.25; }
-            h2 { font-size: 1.15em; margin: 0 0 2px 0; font-weight: bold; }
-            p { margin: 2px 0; }
-            ol { margin: 3px 0 3px 15px; padding: 0; }
-            li { margin-bottom: 3px; padding-left: 2px; }
-            .pron { color: #666; font-size: 0.85em; font-family: sans-serif; margin-left: 5px; }
-            .pos { font-style: italic; color: #555; font-size: 0.85em; }
-            .context { font-style: italic; color: #555; font-weight: bold; font-size: 0.85em; }
-            .example { font-style: italic; color: #444; margin-left: 10px; }
-            .example-en { font-style: italic; color: #444; display: block; margin-left: 10px; margin-top: 2px; }
-            .example-bn { color: #005580; display: block; margin-left: 25px; font-size: 0.95em; }
-            .attributions { font-size: 0.75em; color: #777; margin-top: 10px; }
-            hr { border: 0; border-top: 1px solid #ddd; margin: 6px 0; }
-            """)
+            f.write(entry_layout.STYLESHEET)
         log_info(f"Written: {css_path}")
 
     def render_entry_xhtml(self, lemma, pos, senses, inflections):
@@ -1472,53 +1461,9 @@ class KindleDictionaryCompiler:
                 inflections_xml += f'      <idx:iform value="{xml_escape_attr(infl)}"/>\n'
             inflections_xml += '    </idx:infl>\n'
             
-        # Check if we have a pronunciation in any sense
-        pron_xml = ""
-        for s in senses:
-            if s.get('pronunciation'):
-                pron_xml = f' <span class="pron">{xml_escape(s["pronunciation"])}</span>'
-                break
-            
-        # Build senses body HTML
-        senses_html = ""
-        if len(senses) == 1:
-            s = senses[0]
-            if s.get('source') == 'MuntashirAkon':
-                # MuntashirAkon contains pre-cleansed XML/XHTML definitions
-                senses_html = s['meanings'][0]
-            else:
-                meanings = ", ".join(s['meanings'])
-                context_html = f' <span class="context">[{xml_escape(s["context"])}]</span>' if s.get('context') else ""
-                pos_label = s.get('pos', '')
-                pos_html = ""
-                if pos_label and pos_label.lower() not in ["unk", "unknown", "none", "null"]:
-                    pos_html = f'<span class="pos">({xml_escape(pos_label)})</span> '
-                senses_html = f'<p>{pos_html}{context_html}<b>{xml_escape(meanings)}</b></p>'
-                if s.get('example_en'):
-                    senses_html += f'<p class="example-en">💬 {xml_escape(s["example_en"])}</p>'
-                    if s.get('example_bn'):
-                        senses_html += f'<p class="example-bn">➔ {xml_escape(s["example_bn"])}</p>'
-                elif s.get('example'):
-                    senses_html += f'<p class="example">💬 {xml_escape(s["example"])}</p>'
-        else:
-            senses_html = '<ol>'
-            for s in senses:
-                meanings = ", ".join(s['meanings'])
-                context_html = f' <span class="context">[{xml_escape(s["context"])}]</span>' if s.get('context') else ""
-                pos_label = s.get('pos', '')
-                pos_html = ""
-                if pos_label and pos_label.lower() not in ["unk", "unknown", "none", "null"]:
-                    pos_html = f'<span class="pos">({xml_escape(pos_label)})</span> '
-                senses_html += f'<li>{pos_html}{context_html}{xml_escape(meanings)}'
-                if s.get('example_en'):
-                    senses_html += f'<br/><span class="example-en">💬 {xml_escape(s["example_en"])}</span>'
-                    if s.get('example_bn'):
-                        senses_html += f'<span class="example-bn">➔ {xml_escape(s["example_bn"])}</span>'
-                elif s.get('example'):
-                    senses_html += f'<br/><span class="example">💬 {xml_escape(s["example"])}</span>'
-                senses_html += '</li>'
-            senses_html += '</ol>'
-            
+        # The headword line and the entry body are laid out in entry_layout.py
+        pron_xml, senses_html = self.layout.render(lemma, senses)
+
         entry_xml = f"""
         <idx:entry name="{self.index_name}" scriptable="yes" spell="yes">
           <idx:short>
@@ -1613,8 +1558,17 @@ class KindleDictionaryCompiler:
         """Generates the OPF metadata package file binding languages and sharded contents."""
         opf_path = os.path.join(self.output_dir, 'dict.opf')
         
-        manifest_items = ""
-        spine_items = ""
+        with open(os.path.join(self.output_dir, 'guide.html'), 'w', encoding='utf-8') as f:
+            f.write(entry_layout.front_matter(self.direction, self.title))
+        manifest_items = '    <item id="guide" href="guide.html" media-type="application/xhtml+xml"/>\n'
+        spine_items = '    <itemref idref="guide"/>\n'
+        
+        cover_meta = ""
+        cover_path = os.path.join(entry_layout.ROOT, 'covers', f'{self.direction}.jpg')
+        if os.path.exists(cover_path):
+            shutil.copyfile(cover_path, os.path.join(self.output_dir, 'cover.jpg'))
+            manifest_items += '    <item id="cover" href="cover.jpg" media-type="image/jpeg"/>\n'
+            cover_meta = '\n    <meta name="cover" content="cover"/>'
         
         for idx, fname in enumerate(shard_filenames):
             manifest_items += f'    <item id="content_{idx}" href="{fname}" media-type="application/xhtml+xml"/>\n'
@@ -1634,7 +1588,7 @@ class KindleDictionaryCompiler:
     <dc:publisher>Shobdo Vandar v{self.version}</dc:publisher>{rights}
     
     <!-- Kindle Dictionary Metadata Declarations -->
-    <meta name="BookType" content="dictionary"/>
+    <meta name="BookType" content="dictionary"/>{cover_meta}
     <x-metadata>
       <DictionaryInLanguage>{self.input_lang}</DictionaryInLanguage>
       <DictionaryOutLanguage>{self.output_lang}</DictionaryOutLanguage>
