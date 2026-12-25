@@ -29,3 +29,6 @@ Thumbs.db
 
 # Personal reference files
 ডিকশনারি কথন*
+
+# Amazon's compiler, from tools/get_kindlegen.sh
+/.kindlegen/

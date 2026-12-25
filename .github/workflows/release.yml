@@ -59,59 +59,23 @@ jobs:
     runs-on: macos-15-intel
     permissions:
       contents: write
+      actions: read   # to use the dictionaries that an earlier run built
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Setup Python Runtime (v3.10)
+      - name: Setup Python Runtime
         uses: actions/setup-python@v5
         with:
-          python-version: '3.10'
+          python-version: '3.13'
 
       - name: Run Unit Tests
         run: python3 -m unittest discover -s tests
 
-      - name: Cache Kindle Previewer
-        id: cache-kindle
-        uses: actions/cache@v4
-        with:
-          path: /Applications/Kindle Previewer 3.app
-          key: ${{ runner.os }}-kindle-previewer-v3.1
-
-      - name: Download Kindle Previewer macOS Installer
-        if: steps.cache-kindle.outputs.cache-hit != 'true'
-        run: |
-          echo "Downloading official Amazon Kindle Previewer 3 macOS installer..."
-          curl -L "https://d2bzeorukaqrvt.cloudfront.net/KindlePreviewerInstaller.pkg" -o KindlePreviewerInstaller.pkg
-
-      - name: Install Kindle Previewer and Verify compiler
-        run: |
-          # If cache hit, verify compiler path directly. If cache miss, run installer first.
-          KP_PATH="/Applications/Kindle Previewer 3.app/Contents/lib/fc/bin/kindlegen"
-          if [ "${{ steps.cache-kindle.outputs.cache-hit }}" != "true" ]; then
-            echo "Executing silent macOS installer..."
-            sudo installer -pkg KindlePreviewerInstaller.pkg -target /
-          else
-            echo "Kindle Previewer successfully restored from cache."
-          fi
-          
-          # Verify detection path for embedded kindlegen
-          if [ -f "$KP_PATH" ]; then
-            echo "SUCCESS: Kindle Previewer compiler found at: $KP_PATH"
-          else
-            echo "FATAL: Kindle Previewer was not installed correctly!"
-            exit 1
-          fi
-
-      - name: Ingest Lexicon & Compile MOBI Dictionaries
-        run: |
-          echo "Initializing dictionary builder pipeline..."
-          # Running without -c triggers raw data ingestion, normalization, and full MOBI compilation
-          python3 kindle_dictionary_builder.py
-
-      - name: Check Inflected Word Lookup in Compiled Files
-        run: python3 check_dictionaries.py build
+      # The check of the pull request has usually built this version, so this takes about a minute
+      - name: Build and Check MOBI Dictionaries
+        uses: ./.github/actions/build-dictionaries
 
       - name: Extract Latest Changelog Notes
         run: |

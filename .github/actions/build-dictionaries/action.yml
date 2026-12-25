@@ -1,0 +1,73 @@
+name: Build dictionaries
+description: >
+  Leaves both compiled and checked dictionaries in build/. Uses the files of an earlier run when it built them from the
+  same input, because compiling takes several minutes. The job needs a macOS runner and the permission actions: read.
+
+inputs:
+  token:
+    description: Token that reads the artifacts of earlier runs
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    # Everything except the files named here counts as input, so a new source folder needs no change
+    - name: Identify the input
+      id: input
+      shell: bash
+      run: |
+        git ls-files -s -- . ':!docs' ':!tests' ':!.github' ':!*.md' ':!LICENSE' ':!.gitignore' \
+          ':!check_dictionaries.py' ':!version_manager.py' \
+          ':!tools/build_on_mac.sh' ':!tools/poster.html' ':!tools/render_poster.js' > "$RUNNER_TEMP/input"
+        echo "name=dictionaries-$(shasum -a 256 "$RUNNER_TEMP/input" | cut -c1-20)" >> "$GITHUB_OUTPUT"
+
+    # Artifacts of pull requests from forks are left out: anyone could give one of those this name
+    - name: Look for an earlier build of the same input
+      id: earlier
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        NAME: ${{ steps.input.outputs.name }}
+        REPOSITORY_ID: ${{ github.repository_id }}
+      run: |
+        id=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=100" --jq "[.artifacts[]
+          | select(.expired == false and .workflow_run.head_repository_id == $REPOSITORY_ID)][0].id // empty") || id=
+        if [ -n "$id" ] && gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$RUNNER_TEMP/earlier.zip" &&
+            unzip -q "$RUNNER_TEMP/earlier.zip" -d build; then
+          echo "::notice::Using the dictionaries that an earlier run built from the same input (artifact $id)"
+          echo "found=true" >> "$GITHUB_OUTPUT"
+        else
+          rm -rf build
+        fi
+
+    - uses: actions/setup-python@v5
+      if: steps.earlier.outputs.found != 'true'
+      with:
+        python-version: '3.13'
+
+    - name: Cache kindlegen
+      if: steps.earlier.outputs.found != 'true'
+      uses: actions/cache@v4
+      with:
+        path: .kindlegen
+        key: kindlegen-${{ hashFiles('tools/get_kindlegen.sh') }}
+
+    - name: Build
+      if: steps.earlier.outputs.found != 'true'
+      shell: bash
+      run: |
+        tools/get_kindlegen.sh
+        python3 kindle_dictionary_builder.py
+
+    - name: Look up inflected words in the compiled files
+      shell: bash   # stops when the check fails, not only when sed does
+      run: python3 check_dictionaries.py build | sed 's/^/::notice::/'
+
+    # Kept for later runs, and for testing on a Kindle
+    - name: Keep the compiled dictionaries
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.input.outputs.name }}
+        path: build/*/*.mobi
+        if-no-files-found: error
+        retention-days: 90

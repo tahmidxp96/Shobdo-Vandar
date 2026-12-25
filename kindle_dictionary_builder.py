@@ -18,6 +18,10 @@ import argparse
 import logging
 import shutil
 import unicodedata
+import functools
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
+from xml.parsers import expat
 from xml.sax.saxutils import escape as xml_escape
 
 import bangla_merge
@@ -60,7 +64,10 @@ if not logger.handlers:
     logger.addHandler(c_handler)
     
     # File handler
-    f_handler = logging.FileHandler('build.log', mode='w', encoding='utf-8')
+    # Each run starts a new log. The parallel processes load this file again on a Mac and must add to that log.
+    if multiprocessing.current_process().name == 'MainProcess':
+        open('build.log', 'w').close()
+    f_handler = logging.FileHandler('build.log', mode='a', encoding='utf-8')
     f_format = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
     f_handler.setFormatter(AnsiStrippingFormatter(f_format._fmt))
     logger.addHandler(f_handler)
@@ -426,6 +433,12 @@ class EnglishMorphologyEngine:
         return list(forms)
 
 
+@functools.lru_cache(maxsize=None)
+def _split_nuqta(ending):
+    """NFC, which always splits ড়, ঢ় and য়. Cached because the same few endings attach to every word."""
+    return unicodedata.normalize('NFC', ending)
+
+
 def _spell_like(lemma, forms):
     """
     Returns the forms in a fixed order, with the stem spelled the way the headword spells it.
@@ -441,12 +454,12 @@ def _spell_like(lemma, forms):
     spelled_composed = composed_lemma == lemma
     result = []
     for form in sorted(forms):
-        shared = len(os.path.commonprefix([composed_lemma, form]))
+        shared = len(composed_lemma) if form.startswith(composed_lemma) else len(os.path.commonprefix([composed_lemma, form]))
         stem, ending = form[:shared], form[shared:]
         if not spelled_composed:
             stem = unicodedata.normalize('NFC', stem)  # NFC always splits these three letters
         result.append(stem + ending)
-        result.append(stem + unicodedata.normalize('NFC', ending))
+        result.append(stem + _split_nuqta(ending))
     result = [form for form in dict.fromkeys(result) if form != lemma]
     # Kindle selects the sentence-ending দাঁড়ি together with the word, so ভাত। must match as well
     return result + [form + '।' for form in [lemma] + result]
@@ -1353,7 +1366,7 @@ def _build_master_lexicon_impl(conn):
             continue
 
         # Determine dominant POS
-        dominant_pos = ", ".join(list(pos_list))
+        dominant_pos = ", ".join(sorted(pos_list))  # sorted, so that every build gives the same file
         
         # Generate Inflections
         if direction == 'en-bn':
@@ -1379,7 +1392,7 @@ def _build_master_lexicon_impl(conn):
             dominant_pos,
             senses,
             json.dumps(inflections, ensure_ascii=False) if inflections else None,
-            ", ".join(list(sources))
+            ", ".join(sorted(sources))
         ))
         
         count += 1
@@ -1464,8 +1477,9 @@ class KindleDictionaryCompiler:
         if inflections:
             escaped_pos_attr = xml_escape_attr(pos if pos else 'unk')
             inflections_xml = f'    <idx:infl inflgrp="{escaped_pos_attr}">\n'
-            for infl in inflections:
-                inflections_xml += f'      <idx:iform value="{xml_escape_attr(infl)}"/>\n'
+            # Escaped as one string, because there are millions of forms. No form contains a line break.
+            inflections_xml += ''.join([f'      <idx:iform value="{infl}"/>\n'
+                                        for infl in xml_escape_attr('\n'.join(inflections)).split('\n')])
             inflections_xml += '    </idx:infl>\n'
             
         # The headword line and the entry body are laid out in entry_layout.py
@@ -1514,16 +1528,13 @@ class KindleDictionaryCompiler:
         if total_entries == 0:
             return []
             
-        import xml.etree.ElementTree as ET
-        
         for i in range(0, total_entries, self.entries_per_shard):
             chunk = rows[i:i+self.entries_per_shard]
             filename = f"content_{shard_idx}.html"
             filepath = os.path.join(self.output_dir, filename)
             
-            with open(filepath, 'w', encoding='utf-8') as f:
-                # XHTML Header with exact Kindle dictionary schemas
-                f.write("""<?xml version="1.0" encoding="utf-8"?>
+            # XHTML Header with exact Kindle dictionary schemas, then the entries
+            parts = ["""<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml"
       xmlns:idx="http://www.amazon.com/xmlns/idx"
@@ -1536,28 +1547,21 @@ class KindleDictionaryCompiler:
 </head>
 <body>
 <mbp:frameset>
-""")
-                
-                # Write Entries
-                for lemma, pos, senses, inflections in chunk:
-                    entry_xhtml = self.render_entry_xhtml(lemma, pos, senses, inflections)
-                    f.write(entry_xhtml)
-                    
-                # XHTML Footer
-                f.write("""
+"""]
+            parts += [self.render_entry_xhtml(*entry) for entry in chunk]
+            parts.append("""
 </mbp:frameset>
 </body>
 </html>
 """)
+            xhtml = ''.join(parts)
+            with open(filepath, 'w', encoding='utf-8') as f:
+                f.write(xhtml)
             
             # Validate well-formedness to catch markup errors early
             try:
-                with open(filepath, 'r', encoding='utf-8') as f:
-                    xml_content = f.read()
-                # Strip DOCTYPE to prevent external DTD loading overhead/network errors
-                clean_xml = re.sub(r'<!DOCTYPE[^>]*>', '', xml_content)
-                ET.fromstring(clean_xml)
-            except ET.ParseError as e:
+                expat.ParserCreate(namespace_separator='}').Parse(xhtml, True)
+            except expat.ExpatError as e:
                 log_error(f"XHTML Well-Formedness Error in shard file '{filename}': {e}")
                 # We do not crash the pipeline but alert the developer clearly
                 
@@ -1854,9 +1858,9 @@ def compile_mobi(opf_path, output_mobi_path):
     # 1. Search for kindlegen in PATH
     kindlegen_path = shutil.which('kindlegen')
     
-    # 2. Search for kindlegen in local workspace folder
+    # 2. Search for kindlegen in local workspace folder. tools/get_kindlegen.sh puts it in .kindlegen.
     if not kindlegen_path:
-        local_names = ['kindlegen.exe', 'kindlegen'] if sys.platform == 'win32' else ['kindlegen']
+        local_names = ['kindlegen.exe', 'kindlegen'] if sys.platform == 'win32' else ['kindlegen', '.kindlegen/kindlegen']
         for name in local_names:
             local_path = os.path.abspath(f'./{name}')
             if os.path.exists(local_path):
@@ -1898,7 +1902,10 @@ def compile_mobi(opf_path, output_mobi_path):
         output_dir = os.path.dirname(output_mobi_path)
         mobi_filename = os.path.basename(output_mobi_path)
         try:
-            cmd = [kindlegen_path, opf_path, "-o", mobi_filename]
+            # -dont_append_source leaves out a zipped copy of the source files, which no Kindle reads and which made up
+            # more than half of the Bangla file. -gen_ff_mobi7 skips the newer book format: kindlegen drops it for
+            # dictionaries anyway, but only after spending minutes on it.
+            cmd = [kindlegen_path, opf_path, "-dont_append_source", "-gen_ff_mobi7", "-o", mobi_filename]
             res = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
             if res.returncode in [0, 1]:  # kindlegen return code 1 is a warning, which is fine
                 log_success(f"Successfully generated MOBI file at: {output_mobi_path}")
@@ -1915,6 +1922,16 @@ def compile_mobi(opf_path, output_mobi_path):
     print(f"   2. Install Kindle Previewer 3 on your Mac by running the downloaded installer.")
     print(f"   3. Run this Python script again. It will automatically detect the installation and build the .mobi files!")
     return False
+
+
+def build_direction(direction, mobi_path):
+    """Writes the Kindle source files of one dictionary and compiles them. Returns whether the .mobi was made."""
+    start = time.time()
+    KindleDictionaryCompiler(output_dir=os.path.join(BUILD_DIR, direction), direction=direction).compile_all()
+    written = time.time()
+    compiled = compile_mobi(os.path.join(BUILD_DIR, direction, 'dict.opf'), mobi_path)
+    log_info(f"{direction}: source files took {written - start:.0f} seconds, the Kindle compiler {time.time() - written:.0f} seconds.")
+    return compiled
 
 
 def cleanup_database(db_name=DB_NAME):
@@ -1980,24 +1997,13 @@ def main():
         
     # 3. execute Compilation Pipeline if needed
     if needs_compilation:
-        log_step(4, "Compiling Kindle XHTML Shards & OPF Configs")
+        log_step(4, "Writing Kindle Source Files & Compiling MOBI E-Books")
         start = time.time()
         
         # The Bangla dictionary holds the Bangla-English and Bangla-Bangla entries. --separate also builds each alone.
         names = {'en-bn': 'English-to-Bangla', 'bn': 'Bangla'}
         if args.separate:
             names.update({'bn-en': 'Bangla-to-English', 'bn-bn': 'Bangla-to-Bangla'})
-        for direction in names:
-            KindleDictionaryCompiler(
-                output_dir=os.path.join(BUILD_DIR, direction),
-                direction=direction,
-                db_name=DB_NAME,
-                entries_per_shard=1000
-            ).compile_all()
-            print("\n" + "="*80 + "\n")
-        
-        # Auto-compile MOBI files if tools are available
-        log_step(5, "Auto-Compiling MOBI E-Books")
         
         version = get_project_version()
         filenames = {direction: f"Shobdo_Vandar_{direction}_v{version}.mobi" for direction in names}
@@ -2012,15 +2018,14 @@ def main():
                 except Exception as e:
                     log_warning(f"Could not remove preexisting MOBI file at {path}: {e}")
         
-        compiled = {}
-        for direction, path in mobi_paths.items():
-            compiled[direction] = compile_mobi(os.path.join(BUILD_DIR, direction, 'dict.opf'), path)
-            print("\n" + "-"*40 + "\n")
+        # The dictionaries don't depend on each other, and the Kindle compiler uses one core per file
+        with ProcessPoolExecutor(max_workers=min(len(names), os.cpu_count() or 1)) as pool:
+            compiled = dict(zip(names, pool.map(build_direction, names, mobi_paths.values())))
         
         log_success(f"Entire compilation completed in {time.time() - start:.2f} seconds!")
         
-        # 5. Print detailed counts
-        log_step(6, "Final Data Reports & Validation")
+        # 4. Print detailed counts
+        log_step(5, "Final Data Reports & Validation")
         print_statistics()
         
         # Cleanup staging database if requested
