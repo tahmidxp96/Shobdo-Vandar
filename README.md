@@ -85,11 +85,12 @@ If a word fails on your Kindle, please [open an issue](https://github.com/tahmid
 
 ## Build it yourself
 
-You need Python 3.8 or later and Amazon's `kindlegen` compiler. On a Mac, installing [Kindle Previewer 3](https://d2bzeorukaqrvt.cloudfront.net/KindlePreviewerInstaller.pkg) is enough, because the script finds the compiler inside it.
+You need Python 3.8 or later and Amazon's `kindlegen` compiler. On a Mac, `tools/get_kindlegen.sh` fetches the compiler without installing anything. If you have [Kindle Previewer 3](https://d2bzeorukaqrvt.cloudfront.net/KindlePreviewerInstaller.pkg), the script finds the compiler inside it.
 
 ```bash
 git clone https://github.com/tahmidxp96/Shobdo-Vandar.git
 cd Shobdo-Vandar
+tools/get_kindlegen.sh      # on a Mac, once
 python3 kindle_dictionary_builder.py
 ```
 
@@ -100,6 +101,7 @@ python3 kindle_dictionary_builder.py
 | `python3 kindle_dictionary_builder.py --without MuntashirAkon` | Leaves one source out of every dictionary |
 | `python3 kindle_dictionary_builder.py -c` | Compiles again without reading the source data |
 | `python3 kindle_dictionary_builder.py -p "হিতৈষী"` | Previews one entry in the terminal |
+| `tools/build_on_mac.sh` | On a Mac: runs the tests, builds both dictionaries and checks them, as GitHub does before a release |
 | `python3 check_dictionaries.py` | Checks that common inflected words open the right entry in the finished files |
 
 <details>

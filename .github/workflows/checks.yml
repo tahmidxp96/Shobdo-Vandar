@@ -30,25 +30,42 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
 
-      - name: Cache Kindle Previewer
-        id: cache-kindle
+      # A change to the website or README leaves the dictionaries as they were, so the last build is used again.
+      # Anything not named here counts as an input of the build.
+      - name: Find out whether the dictionaries change
+        id: inputs
+        run: |
+          git ls-files -s -- . ':!docs' ':!tests' ':!.github' ':!*.md' ':!LICENSE' ':!.gitignore' \
+            ':!check_dictionaries.py' ':!version_manager.py' \
+            ':!tools/build_on_mac.sh' ':!tools/poster.html' ':!tools/render_poster.js' > "$RUNNER_TEMP/inputs"
+          cat "$RUNNER_TEMP/inputs"
+          echo "hash=$(shasum -a 256 "$RUNNER_TEMP/inputs" | cut -c1-20)" >> "$GITHUB_OUTPUT"
+
+      - name: Reuse the last build if nothing in it changes
+        id: built
         uses: actions/cache@v4
         with:
-          path: /Applications/Kindle Previewer 3.app
-          key: ${{ runner.os }}-kindle-previewer-v3.1
+          path: build/*/*.mobi
+          key: dictionaries-${{ steps.inputs.outputs.hash }}
 
-      - name: Install Kindle Previewer
-        if: steps.cache-kindle.outputs.cache-hit != 'true'
-        run: |
-          curl -fL "https://d2bzeorukaqrvt.cloudfront.net/KindlePreviewerInstaller.pkg" -o KindlePreviewerInstaller.pkg
-          sudo installer -pkg KindlePreviewerInstaller.pkg -target /
+      - uses: actions/setup-python@v5
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          python-version: '3.13'
+
+      - name: Cache kindlegen
+        if: steps.built.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: .kindlegen
+          key: kindlegen-${{ hashFiles('tools/get_kindlegen.sh') }}
 
       - name: Build dictionaries
-        run: python3 kindle_dictionary_builder.py
+        if: steps.built.outputs.cache-hit != 'true'
+        run: |
+          tools/get_kindlegen.sh
+          python3 kindle_dictionary_builder.py
 
       - name: Look up inflected words in the compiled files
         shell: bash   # stops when the check fails, not only when sed does
