@@ -5,12 +5,14 @@
 <h1 align="center">শব্দ ভান্ডার · Shobdo Vandar</h1>
 
 <p align="center">
-  Free English and Bangla dictionaries for your Kindle.<br>
-  Tap a word in any book and read its meaning without leaving the page.
+  Free English to Bangla (Bengali) and Bangla to English dictionaries for your Kindle.<br>
+  Tap a word in any book and read its meaning without leaving the page.<br>
+  কিন্ডলের জন্য বিনামূল্যের ইংরেজি–বাংলা ও বাংলা অভিধান।
 </p>
 
 <p align="center">
   <a href="https://tahmidxp96.github.io/Shobdo-Vandar/"><b>Website</b></a> &nbsp;·&nbsp;
+  <a href="https://tahmidxp96.github.io/Shobdo-Vandar/bn/"><b>বাংলা</b></a> &nbsp;·&nbsp;
   <a href="#download"><b>Download</b></a> &nbsp;·&nbsp;
   <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
   <a href="#build-it-yourself"><b>Build it yourself</b></a>
