@@ -68,6 +68,7 @@ def shorten(text, limit):
 
 def main(wordnet, cmudict):
     synsets, antonyms = {}, collections.defaultdict(list)
+    names, people = set(), set()      # synsets for one particular thing, such as Paris or Alice Walker
     for name, code, _ in POS_FILES:
         with open(os.path.join(wordnet, 'data.' + name), encoding='utf-8') as f:
             for line in f:
@@ -80,6 +81,10 @@ def main(wordnet, cmudict):
                 at = 4 + 2 * count
                 for i in range(int(t[at])):
                     symbol, offset, _, ends = t[at + 1 + 4 * i:at + 5 + 4 * i]
+                    if symbol == '@i':
+                        names.add((code, t[0]))
+                        if t[1] == '18':     # WordNet's file of people
+                            people.add((code, t[0]))
                     if symbol == '!':
                         antonyms[code, t[0], words[int(ends[:2], 16) - 1].lower()].append((offset, int(ends[2:], 16) - 1))
                 quoted = re.findall(r'"([^"]+)"', gloss)
@@ -126,7 +131,11 @@ def main(wordnet, cmudict):
 
     rows = []
     for word in sorted(set(entries) | set(ipa)):
-        found = sorted(entries.get(word, []), key=lambda e: (-e[0], e[1]))
+        found = entries.get(word, [])
+        # A reader who taps "walker" wants the person who walks, not Alice Walker
+        if any(e[3:] not in names for e in found):
+            found = [e for e in found if e[3:] not in people]
+        found = sorted(found, key=lambda e: (-e[0], e[3:] in names, e[1]))
         total = sum(e[0] for e in found)
         by_pos = collections.Counter()
         for e in found:
@@ -136,7 +145,7 @@ def main(wordnet, cmudict):
         # First the commonest sense of each word type, then the next commonest senses overall
         chosen = [next(e for e in found if e[2] == p) for p in kept][:MAX_SENSES]
         chosen += [e for e in found if e not in chosen and e[2] in kept and (e[0] or not total)][:MAX_SENSES - len(chosen)]
-        chosen.sort(key=lambda e: (kept.index(e[2]), -e[0], e[1]))
+        chosen.sort(key=lambda e: (kept.index(e[2]), -e[0], e[3:] in names, e[1]))
         senses = []
         for _, _, name, code, offset in chosen:
             words, gloss, quoted = synsets[code, offset]
