@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.6.1] - 2026-12-25
+
+### Fixed
+- Inflected words can be looked up again. v1.6.0 placed the inflection markup where the Kindle compiler ignores it, and the Bangla word lists were too varied for the compiler to index.
+- Bangla endings are now spelled correctly after a consonant (ভাতের, not ভাতএর).
+- Bangla verbs now get verb forms (করছে, খেয়েছি, গিয়েছিল) instead of noun endings, using the word types in the MuntashirAkon definitions.
+- The last word of a sentence can match when Kindle selects the দাঁড়ি with it (ভাত।).
+- Headwords misspelled by an old font conversion are corrected (অকস্মাত্ to অকস্মাৎ, স্হান to স্থান).
+- English words without a listed part of speech now get noun and verb forms, with corrected doubling (stopped) and plurals (beliefs).
+- Removed 388 English headwords that had no definition, so that a word such as "armouries" reaches "armoury".
+
+### Added
+- `check_dictionaries.py` looks up common inflected words in the compiled files. It runs on every pull request and before each release, together with the unit tests.
+
+---
+
 ## [1.6.0] - 2026-07-01
 
 ### Added
