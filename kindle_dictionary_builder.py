@@ -508,7 +508,7 @@ class BanglaMorphologyEngine:
                 kinds.add('verb')
             elif label in ('adverb', 'adv', 'conjunction', 'interjection', 'অব্যয়', 'অব্য.', 'ক্রি-বিণ.'):
                 kinds.add('indeclinable')
-            elif label in ('noun', 'n', 'adjective', 'adj', 'pronoun', 'বিশেষ্য', 'বিশেষণ', 'সর্বনাম', 'বি.', 'বিণ.', 'সর্ব.'):
+            elif label in ('noun', 'n', 'proper noun', 'numeral', 'adjective', 'adj', 'pronoun', 'বিশেষ্য', 'বিশেষণ', 'সর্বনাম', 'বি.', 'বিণ.', 'সর্ব.'):
                 kinds.add('nominal')
         return kinds
 
@@ -921,6 +921,30 @@ def _populate_staging_impl(conn):
     else:
         log_warning("Wiktionary JSON not found at 'Wiktionary/wiktionary_dictionary.json'!")
 
+    # 5b. Ingest the Bengali section of English Wiktionary, one record per sense
+    bengali_wiktionary_path = 'Wiktionary/bengali_wiktionary.jsonl'
+    if os.path.exists(bengali_wiktionary_path):
+        log_info("Reading Bengali Wiktionary entries...")
+        bengali_records = []
+        with open(bengali_wiktionary_path, 'r', encoding='utf-8') as f:
+            for line in f:
+                item = json.loads(line)
+                pron = f"pron: {item['latin']} | " if item.get('latin') else ''
+                for sense in item['senses']:
+                    bengali_records.append((
+                        'Wiktionary',
+                        'CC-BY-SA 4.0',
+                        item['word'],
+                        'bn-en',
+                        item['pos'],
+                        sense['gloss'],
+                        (pron + sense.get('example', '')) or None
+                    ))
+        wiktionary_records.extend(bengali_records)
+        log_info(f"Parsed {len(bengali_records):,} Bangla-to-English senses from Wiktionary.")
+    else:
+        log_warning("Bengali Wiktionary not found at 'Wiktionary/bengali_wiktionary.jsonl'!")
+
     # 6. Ingest Hunspell DIC
     hunspell_path = 'Hunspell/bangla_spelling.dic'
     hunspell_records = []
@@ -1040,6 +1064,11 @@ def _populate_staging_impl(conn):
 
     # Perform bulk inserts in transaction for high performance
     all_records = minhas_records + ridmik_records + aparajeyo_records + ankur_records + wiktionary_records + hunspell_records + boibhai_records + muntashir_records
+    # Sources spell ড়, ঢ় and য় differently. One spelling puts their senses for a word in one entry.
+    all_records = [
+        r[:2] + (BanglaNormalizer.repair_headword(r[2]),) + r[3:] if r[3] == 'bn-en' else r
+        for r in all_records
+    ]
     if all_records:
         log_info(f"Inserting {len(all_records):,} raw records into source_ingestion table...")
         cursor.executemany("""
@@ -1074,6 +1103,43 @@ def _drop_headword_forms(row, english_headwords):
         forms = [f for f in json.loads(inflections_json) if f not in english_headwords]
         inflections_json = json.dumps(forms, ensure_ascii=False) if forms else None
     return (lemma, normalized_lemma, direction, pos, senses_json, inflections_json, sources)
+
+
+# Verbs so common that a word spelled like one of their forms is usually that form
+COMMON_BANGLA_VERBS = [
+    'হওয়া', 'করা', 'যাওয়া', 'আসা', 'দেওয়া', 'নেওয়া', 'পাওয়া', 'খাওয়া', 'চাওয়া', 'থাকা', 'বলা', 'দেখা',
+    'জানা', 'শোনা', 'রাখা', 'ধরা', 'লাগা', 'চলা', 'আনা', 'পড়া', 'পরা', 'কেনা', 'লেখা', 'বসা'
+]
+
+
+def common_verb_forms():
+    """Maps each form of the common verbs to its verb, spelled as headwords are."""
+    forms = {}
+    for verb in map(BanglaNormalizer.repair_headword, COMMON_BANGLA_VERBS):
+        for form in BanglaMorphologyEngine.generate_inflections(verb, 'verb'):
+            forms.setdefault(form, []).append(verb)
+    return forms
+
+
+def add_verb_form_senses(senses_by_lemma, new_lemmas):
+    """
+    Names the verb in Bangla-English entries that are spelled like one of its forms.
+
+    Kindle opens the entry of an exact match, so a headword নাও (boat) hides নেওয়া (to take).
+    The verb comes first for new_lemmas, which reached the verb until they had an entry.
+    """
+    base_meaning = {}
+    for form, verbs in common_verb_forms().items():
+        senses = senses_by_lemma.get(form)
+        for verb in verbs if senses else []:
+            if verb not in senses_by_lemma or any(verb in m for s in senses for m in s['meanings']):
+                continue
+            meaning = base_meaning.setdefault(verb, senses_by_lemma[verb][0]['meanings'][0])
+            sense = {'sense_id': 0, 'pos': 'verb', 'meanings': [f'form of {verb}: {meaning}'],
+                     'example': '', 'pronunciation': '', 'source': 'Wiktionary'}
+            senses.insert(0 if form in new_lemmas else len(senses), sense)
+        for number, item in enumerate(senses or [], 1):
+            item['sense_id'] = number
 
 
 def build_master_lexicon(db_name=DB_NAME):
@@ -1132,6 +1198,8 @@ def _build_master_lexicon_impl(conn):
     }
 
     batch = []
+    wiktionary_senses = {}   # Bangla-English entries that come from Wiktionary
+    wiktionary_only = set()  # those that no other source has
     skipped_empty = 0
     count = 0
     start_time = time.time()
@@ -1226,8 +1294,10 @@ def _build_master_lexicon_impl(conn):
             else:
                 sense_raw_clean = sense_raw
             
-            if source == 'MuntashirAkon':
-                # Treat raw HTML block as a single unified meaning
+            # Wiktionary's English glosses are complete phrases, one per sense
+            whole_gloss = source == 'Wiktionary' and direction == 'bn-en'
+            if source == 'MuntashirAkon' or whole_gloss:
+                # Treat raw HTML block or gloss as a single unified meaning
                 cleaned_meanings = [sense_raw_clean]
             else:
                 # Clean senses and split by comma or semi-colon
@@ -1251,7 +1321,8 @@ def _build_master_lexicon_impl(conn):
                 for cur_norm in flat_accumulated_norm:
                     if not cur_norm:
                         continue
-                    if m_norm == cur_norm or m_norm in cur_norm or cur_norm in m_norm:
+                    # A gloss may contain another sense's word: "to cover" and "to hide, to cover up"
+                    if m_norm == cur_norm or (not whole_gloss and (m_norm in cur_norm or cur_norm in m_norm)):
                         is_dup = True
                         break
                 if not is_dup:
@@ -1287,15 +1358,22 @@ def _build_master_lexicon_impl(conn):
                 inflections.update(morph_engine.generate_inflections(lemma, p))
             inflections = sorted(inflections)
         else:
-            inflection_pos = dominant_pos if dominant_pos != 'unk' else bangla_pos.get(normalized_lemma)
+            # Join the word types of both sources: a word listed as a noun in one can be a verb in the other
+            known_pos = [p for p in sorted(pos_list) if p != 'unk'] + [bangla_pos.get(normalized_lemma)]
+            inflection_pos = ', '.join(p for p in known_pos if p)
             inflections = BanglaMorphologyEngine.generate_inflections(lemma, inflection_pos)
             
+        if direction == 'bn-en' and active_source == 'Wiktionary':
+            wiktionary_senses[lemma] = senses
+            if all(ingestion_map[i][0] == 'Wiktionary' for i in ids):
+                wiktionary_only.add(lemma)
+
         batch.append((
             lemma,
             normalized_lemma,
             direction,
             dominant_pos,
-            json.dumps(senses, ensure_ascii=False),
+            senses,
             json.dumps(inflections, ensure_ascii=False) if inflections else None,
             ", ".join(list(sources))
         ))
@@ -1307,6 +1385,16 @@ def _build_master_lexicon_impl(conn):
     if skipped_empty:
         log_info(f"Skipped {skipped_empty:,} headwords that have no usable definition.")
 
+    add_verb_form_senses(wiktionary_senses, wiktionary_only)
+    # The new entries must not take over the forms of a common verb either (পেলে belongs to পাওয়া)
+    verb_forms = common_verb_forms()
+    rows, batch = batch, []
+    for lemma, normalized_lemma, direction, pos, senses, inflections_json, sources in rows:
+        if direction == 'bn-en' and lemma in wiktionary_only and inflections_json:
+            forms = [f for f in json.loads(inflections_json) if f not in verb_forms or lemma in verb_forms[f]]
+            inflections_json = json.dumps(forms, ensure_ascii=False) if forms else None
+        batch.append((lemma, normalized_lemma, direction, pos, json.dumps(senses, ensure_ascii=False),
+                      inflections_json, sources))
     batch = [_drop_headword_forms(row, english_headwords) for row in batch]
 
     log_info("Bulk inserting master records into master_lexicon...")
@@ -1532,13 +1620,18 @@ class KindleDictionaryCompiler:
             manifest_items += f'    <item id="content_{idx}" href="{fname}" media-type="application/xhtml+xml"/>\n'
             spine_items += f'    <itemref idref="content_{idx}"/>\n'
             
+        rights = ""
+        if self.direction == 'bn-en':
+            rights = ("\n    <dc:rights>Includes entries from English Wiktionary (en.wiktionary.org), by its contributors, "
+                      "adapted under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)</dc:rights>")
+
         opf_content = f"""<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="2.0" unique-identifier="uid">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:opf="http://www.idpf.org/2007/opf">
     <dc:title>{self.title}</dc:title>
     <dc:language>{self.input_lang}</dc:language>
     <dc:creator>Tahmid</dc:creator>
-    <dc:publisher>Shobdo Vandar v{self.version}</dc:publisher>
+    <dc:publisher>Shobdo Vandar v{self.version}</dc:publisher>{rights}
     
     <!-- Kindle Dictionary Metadata Declarations -->
     <meta name="BookType" content="dictionary"/>

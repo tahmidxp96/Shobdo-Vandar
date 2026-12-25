@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- 5,647 new Bangla words in the Bangla-to-English dictionary, from the Bengali section of English Wiktionary (CC BY-SA 4.0).
+- Entries spelled like a form of a common verb also name the verb (নাও: "form of নেওয়া: to take", then "boat").
+- `tools/build_wiktionary.py` rebuilds the Wiktionary data from a newer extract.
+
+### Changed
+- 4,288 existing Bangla-to-English words now show Wiktionary's meanings, with word type and pronunciation (ভাত: "cooked rice", not "CHOPSUEY").
+
+---
+
 ## [1.6.1] - 2026-12-25
 
 ### Fixed
