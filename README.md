@@ -26,16 +26,16 @@
 ## Download
 
 <p align="center">
-  <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.0/Shobdo_Vandar_en-bn_v1.7.0.mobi"><img src="docs/assets/download-en-bn.png" alt="Download English to Bangla" width="48%"></a>
-  <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.0/Shobdo_Vandar_bn_v1.7.0.mobi"><img src="docs/assets/download-bn.png" alt="Download Bangla to English and Bangla" width="48%"></a>
+  <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.1/Shobdo_Vandar_en-bn_v1.7.1.mobi"><img src="docs/assets/download-en-bn.png" alt="Download English to Bangla" width="48%"></a>
+  <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.1/Shobdo_Vandar_bn_v1.7.1.mobi"><img src="docs/assets/download-bn.png" alt="Download Bangla to English and Bangla" width="48%"></a>
 </p>
 
 | Dictionary | Entries | Reading |
 | :--- | ---: | :--- |
-| [English → Bangla](https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.0/Shobdo_Vandar_en-bn_v1.7.0.mobi) | 93,960 | English books, with meanings in Bangla |
-| [Bangla → English + Bangla](https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.0/Shobdo_Vandar_bn_v1.7.0.mobi) | 88,481 | Bangla books, with the English meaning first and the Bangla definition below |
+| [English → Bangla](https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.1/Shobdo_Vandar_en-bn_v1.7.1.mobi) | 93,960 | English books, with meanings in Bangla |
+| [Bangla → English + Bangla](https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.1/Shobdo_Vandar_bn_v1.7.1.mobi) | 88,481 | Bangla books, with the English meaning first and the Bangla definition below |
 
-Older versions are on the [releases page](https://github.com/tahmidxp96/Shobdo-Vandar/releases).
+v1.7.1 has the same words as v1.7.0 in much smaller files: 13.9 MB for English–Bangla and 13.8 MB for Bangla, down from 19.3 and 32.6 MB. Older versions are on the [releases page](https://github.com/tahmidxp96/Shobdo-Vandar/releases).
 
 ## Install
 
@@ -44,7 +44,7 @@ Older versions are on the [releases page](https://github.com/tahmidxp96/Shobdo-V
 3. Eject the Kindle, then open **Settings → Language & Dictionaries → Dictionaries**.
 4. For English, choose **Shobdo Vandar English-to-Bangla Dictionary**. For Bangla, choose **Shobdo Vandar Bangla Dictionary**.
 
-Now press and hold any word in a book. Tahmid tried test builds of both files on a Kindle and found them fast.
+Now press and hold any word in a book. Tahmid tried both files on a Kindle: they work, and lookups are fast.
 
 <p align="center"><img src="docs/assets/border.png" alt="" width="100%"></p>
 

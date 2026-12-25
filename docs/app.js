@@ -215,7 +215,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const downloads = { 'en-bn': document.getElementById('dl-en-bn'), 'bn': document.getElementById('dl-bn') };
 
   // Fallback version static assets (used if API fails or rate-limits)
-  const defaultVersion = 'v1.7.0';
+  const defaultVersion = 'v1.7.1';
 
   function formatGitHubDate(dateString) {
     const options = { year: 'numeric', month: 'long', day: 'numeric' };
@@ -225,7 +225,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function formatBytesToMB(bytes) {
     if (!bytes) return null;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / 1e6).toFixed(1)} MB`;
   }
 
   // Attempt to fetch latest release metadata
