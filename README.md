@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://tahmidxp96.github.io/Shobdo-Vandar/"><img src="docs/assets/poster-wide.png" alt="Shobdo Vandar v1.6.1. Tap ভাতের, get ভাত. Free English and Bangla dictionaries for Kindle." width="100%"></a>
+  <a href="https://tahmidxp96.github.io/Shobdo-Vandar/"><img src="docs/assets/poster-wide.png" alt="Shobdo Vandar v1.7.0. One tap, both languages: ভাত and cooked rice on two cloths being sewn together with red thread." width="100%"></a>
 </p>
 
 <h1 align="center">শব্দ ভান্ডার · Shobdo Vandar</h1>
@@ -24,59 +24,60 @@
 ## Download
 
 <p align="center">
-  <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_en-bn_v1.6.1.mobi"><img src="docs/assets/download-en-bn.png" alt="Download English to Bangla" width="32%"></a>
-  <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_bn-en_v1.6.1.mobi"><img src="docs/assets/download-bn-en.png" alt="Download Bangla to English" width="32%"></a>
-  <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_bn-bn_v1.6.1.mobi"><img src="docs/assets/download-bn-bn.png" alt="Download Bangla to Bangla" width="32%"></a>
+  <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.0/Shobdo_Vandar_en-bn_v1.7.0.mobi"><img src="docs/assets/download-en-bn.png" alt="Download English to Bangla" width="48%"></a>
+  <a href="https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.0/Shobdo_Vandar_bn_v1.7.0.mobi"><img src="docs/assets/download-bn.png" alt="Download Bangla to English and Bangla" width="48%"></a>
 </p>
 
 | Dictionary | Entries | Reading |
 | :--- | ---: | :--- |
-| [English → Bangla](https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_en-bn_v1.6.1.mobi) | 93,960 | English books, with meanings in Bangla |
-| [Bangla → English](https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_bn-en_v1.6.1.mobi) | 50,928 | Bangla books, with meanings in English |
-| [Bangla → Bangla](https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.6.1/Shobdo_Vandar_bn-bn_v1.6.1.mobi) | 46,552 | Bangla books, with definitions and word origins in Bangla |
+| [English → Bangla](https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.0/Shobdo_Vandar_en-bn_v1.7.0.mobi) | 93,960 | English books, with meanings in Bangla |
+| [Bangla → English + Bangla](https://github.com/tahmidxp96/Shobdo-Vandar/releases/download/v1.7.0/Shobdo_Vandar_bn_v1.7.0.mobi) | 88,481 | Bangla books, with the English meaning first and the Bangla definition below |
 
 Older versions are on the [releases page](https://github.com/tahmidxp96/Shobdo-Vandar/releases).
 
 ## Install
 
 1. Connect your Kindle to a computer with a USB cable.
-2. Copy the `.mobi` files into the `documents/dictionaries/` folder on the Kindle.
+2. Open the `documents/dictionaries/` folder on the Kindle. Delete any older Shobdo Vandar files, then copy the two new `.mobi` files in.
 3. Eject the Kindle, then open **Settings → Language & Dictionaries → Dictionaries**.
-4. Choose Shobdo Vandar for **English** and for **Bangla**.
+4. For English, choose **Shobdo Vandar English-to-Bangla Dictionary**. For Bangla, choose **Shobdo Vandar Bangla Dictionary**.
 
-Now press and hold any word in a book.
+Now press and hold any word in a book. Tahmid tried test builds of both files on a Kindle and found them fast.
 
 <p align="center"><img src="docs/assets/border.png" alt="" width="100%"></p>
 
-## New in v1.6.1: endings come loose
+## New in v1.7.0: one tap, both languages
 
-<p align="center"><img src="docs/assets/endings.gif" alt="ভাতের, করেছিলেন and খেয়েছি woven in thread. Their gold endings fall away and leave ভাত, করা and খাওয়া." width="100%"></p>
+<p align="center"><img src="docs/assets/sewing.gif" alt="Two woven cloths, one with a Bangla word and one with its English meaning, slide together and are sewn with red thread: ভাত and cooked rice, নদী and river, ভালোবাসা and to love." width="100%"></p>
 
-Bangla words usually carry endings, and v1.6.0 shipped without the list that leads from each form to its headword. In v1.6.1, tapping ভাতের opens ভাত.
+Kindle uses one dictionary per language, so you had to choose between English meanings and Bangla definitions. The Bangla dictionary now has both. About 14,000 words show the two together, and the rest show the one they have.
 
-![The same four words tapped in v1.6.0 and v1.6.1](docs/assets/comparison.png)
+![Four Bangla words looked up in v1.6.1 and in v1.7.0](docs/assets/comparison.png)
 
 <details>
 <summary><b>Everything that changed, side by side</b></summary>
 <br>
 
-| When you tap | v1.6.0 | v1.6.1 |
+| What changed | v1.6.1 | v1.7.0 |
 | :--- | :--- | :--- |
-| A noun with an ending, নদীর | Nothing found | Opens **নদী** |
-| A verb in use, খেয়েছি | Nothing found | Opens **খাওয়া** |
-| The last word of a sentence, ভাত। | Nothing found, because Kindle selects the দাঁড়ি too | Opens **ভাত** |
-| A word an old font conversion misspelled, অকস্মাৎ | Filed under অকস্মাত্ | Filed under **অকস্মাৎ** |
-| An English plural, armouries | An entry with no meaning | Opens **armoury**, অস্ত্রাগার |
-| Any form of করা | No forms in the finished file | 235 forms lead to it |
+| Files to install for Bangla books | Two, and you switch between them | **One** |
+| Bangla words you can look up at once | 50,928 in English or 46,552 in Bangla | **88,481** |
+| ভাত in English | CHOPSUEYমুরগিবা গোমাংস | **cooked rice** |
+| ভালোবাসা in English | No entry | **to love** |
+| Bangla definitions | One block of text with abbreviations such as বিণ. | Numbered senses, with বিশেষণ written out |
+| An English entry such as happy | Two Bangla meanings | Also pronunciation, forms, examples and an opposite |
 
-The Bangla rows are from the Bangla → Bangla dictionary. The full list is in the [changelog](CHANGELOG.md).
+The full list is in the [changelog](CHANGELOG.md).
 
 </details>
 
-> [!NOTE]
-> These files have not been tried on a physical Kindle yet. If a word fails on yours, please [open an issue](https://github.com/tahmidxp96/Shobdo-Vandar/issues).
+### Endings still come loose
 
-**Coming next, not in v1.6.1:** a fuller lookup page with pronunciation, word type, examples, opposites and origin. [See the preview](https://tahmidxp96.github.io/Shobdo-Vandar/#coming-next).
+<p align="center"><img src="docs/assets/endings.gif" alt="ভাতের, করছিলেন and খেয়েছি woven in thread. Their gold endings fall away and leave ভাত, করা and খাওয়া." width="100%"></p>
+
+Bangla words usually carry endings. Tap ভাতের and Kindle opens ভাত, as it has since v1.6.1.
+
+If a word fails on your Kindle, please [open an issue](https://github.com/tahmidxp96/Shobdo-Vandar/issues).
 
 <p align="center"><img src="docs/assets/border.png" alt="" width="100%"></p>
 

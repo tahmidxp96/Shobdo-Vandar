@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
   Source of the poster and the README pictures, drawn with docs/loom.js.
-  tools/render_poster.js photographs each ?view= and films ?view=endings.
+  tools/render_poster.js photographs each ?view= and films ?view=sewing and ?view=endings.
 -->
 <html lang="en">
 <head>
@@ -20,7 +20,7 @@
   .pair { display: grid; grid-template-columns: 1fr 1fr; }
   .eink { background: #ecebe4; color: #17171a; border: 9px solid #1d1d20; border-radius: 12px; padding: 12px 16px; font-family: 'Tiro Bangla', serif; }
   .eink h2 { font: 700 17px 'Anek Bangla'; border-bottom: 1px solid #b9b8b0; padding-bottom: 4px; margin-bottom: 9px; }
-  .eink mark { background: #17171a; color: #ecebe4; padding: 0 5px; }
+  .eink mark { background: #17171a; color: #ecebe4; padding: 0 5px; display: inline-block; line-height: 1.6; }
   .eink p { font-size: 18px; line-height: 1.4; }
   .pop { margin-top: 10px; border: 2px solid #17171a; border-radius: 3px; background: #fbfbf8; padding: 8px 11px; }
   .pop.miss { border-style: dashed; color: #55555c; }
@@ -30,7 +30,7 @@
   [data-view=tall] { width: 800px; height: 1000px; }
   [data-view=tall] main { left: 50px; right: 50px; top: 74px; bottom: 72px; display: flex; flex-direction: column; }
   [data-view=tall] .name { font-size: 30px; }
-  [data-view=tall] h1 { margin-top: auto; font-size: 72px; }
+  [data-view=tall] h1 { margin-top: auto; font-size: 76px; }
   [data-view=tall] .sub { font-size: 22px; margin: 6px 0 18px; }
   [data-view=tall] .pair { gap: 18px; }
   [data-view=tall] .url { margin-top: 16px; }
@@ -48,16 +48,16 @@
   [data-view=compare] .pair { gap: 28px; height: 100%; }
   [data-view=compare] .eink { padding: 18px 24px; }
   [data-view=compare] .eink h2 { font-size: 24px; margin-bottom: 14px; }
-  .row { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: start; height: 96px; padding: 12px 0; border-bottom: 1px solid #cfcec6; font-size: 23px; line-height: 1.35; }
+  .row { display: grid; grid-template-columns: 130px 1fr; gap: 16px; align-items: start; height: 96px; padding: 12px 0; border-bottom: 1px solid #cfcec6; font-size: 23px; line-height: 1.35; }
   .row:last-child { border: 0; }
   .row small { display: block; font-size: 17px; line-height: 1.4; }
   .row .none { color: #6a6a72; }
 
-  [data-view=endings] { width: 900px; height: 270px; }
+  [data-view=endings], [data-view=sewing] { width: 900px; height: 270px; }
   [data-view=border] { width: 1200px; height: 55px; }
-  [data-view^=card] { width: 400px; height: 250px; }
-  [data-view^=card] main { inset: 55px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
-  [data-view^=card] h1 { font-size: 40px; }
+  [data-view^=card] { width: 600px; height: 250px; }
+  [data-view^=card] main { inset: 55px 0 0; display: flex; flex-direction: column; text-align: center; align-items: center; justify-content: center; gap: 16px; }
+  [data-view^=card] h1 { font-size: 44px; }
   [data-view^=card] p { background: #fbf8ef; color: #14205f; font-weight: 700; font-size: 30px; line-height: 1; padding: 15px 34px 12px; border-radius: 8px; }
 </style>
 </head>
@@ -71,32 +71,46 @@
   document.body.dataset.view = view;
   const main = document.querySelector('main');
   const pair = `<div class="pair">
-    <div class="eink"><h2>v1.6.0</h2><p lang="bn">গরম <mark>ভাতের</mark> গন্ধে</p><div class="pop miss"><p>No entry found</p></div></div>
-    <div class="eink"><h2>v1.6.1</h2><p lang="bn">গরম <mark>ভাতের</mark> গন্ধে</p><div class="pop"><p lang="bn"><b>ভাত</b> … প্রস্তুত খাবারবিশেষ, অন্ন।</p></div></div>
+    <div class="eink"><h2>v1.6.1</h2><p lang="bn"><b>ভাত</b></p><p>CHOPSUEYমুরগিবা গোমাংস</p></div>
+    <div class="eink"><h2>v1.7.0</h2><p><b lang="bn">ভাত</b> /bhat/ <i>noun</i></p><p><b>cooked rice</b></p><p lang="bn">… প্রস্তুত খাবারবিশেষ, অন্ন</p></div>
   </div>`;
   const rows = [
-    ['ভাতের', 'No entry found', 'ভাত', 'ফুটন্ত জলে চাল সিদ্ধ করে প্রস্তুত খাবারবিশেষ, অন্ন।'],
-    ['ভাত।', 'No entry found', 'ভাত', 'The full stop no longer gets in the way.'],
-    ['খেয়েছি', 'No entry found', 'খাওয়া', '১. ভোজন করা, আহার করা; …'],
-    ['armouries', 'An entry with no meaning', 'armoury', 'অস্ত্রাগার'],
+    ['ভাত', 'CHOPSUEYমুরগিবা গোমাংস', 'cooked rice', 'ফুটন্ত জলে চাল সিদ্ধ করে প্রস্তুত খাবারবিশেষ, অন্ন'],
+    ['নদী', 'HANDPRINT, RIVER, RIPOFF', 'river', '… স্বাভাবিক জলপ্রবাহ; স্রোতস্বিনী, তটিনী, তরঙ্গিণী'],
+    ['মহিলা', 'FEMALE MALE, WOMANED, WOMANS, WOMANING', 'woman', 'নারী, নারীজাতি'],
+    ['ভালোবাসা', 'No entry found', 'to love', 'প্রণয়যুক্ত বা প্রেমযুক্ত হওয়া'],
   ];
-  const cards = { 'card-en-bn': 'English → Bangla', 'card-bn-en': 'Bangla → English', 'card-bn-bn': 'Bangla → Bangla' };
+  const cards = { 'card-en-bn': 'English → Bangla', 'card-bn': 'Bangla → English<br>+ Bangla' };
   const endings = [
     { base: 'ভাত', parts: [{ t: 'ভা' }, { t: 'তে', keep: 'ত' }, { t: 'র', end: true }] },
-    { base: 'করা', parts: [{ t: 'ক' }, { t: 'রে', keep: 'র' }, { t: 'ছিলেন', end: true }] },
+    { base: 'করা', parts: [{ t: 'কর' }, { t: 'ছিলেন', end: true }] },
     { base: 'খাওয়া', parts: [{ t: 'খে', keep: 'খ' }, { t: 'য়েছি', end: true }] },
   ];
+  const sewing = [{ bangla: 'ভাত', english: 'cooked rice' }, { bangla: 'নদী', english: 'river' }, { bangla: 'ভালোবাসা', english: 'to love' }];
   if (view === 'endings') {
     const film = document.querySelector('canvas');
     film.style.cssText = 'width:900px;height:270px';
     const u = Loom.unraveller(film);
     window.play = i => u.show(endings[i], { play: true });
+  } else if (view === 'sewing') {
+    const film = document.querySelector('canvas'), ctx = film.getContext('2d');
+    film.width = 900;
+    film.height = 270;
+    let draw;
+    window.play = i => { draw = Loom.join(900, 270, 3, sewing[i], false); };
+    window.frame = t => {
+      draw(ctx, t);
+      ctx.globalCompositeOperation = 'destination-over'; // A GIF needs something solid behind the gap
+      ctx.fillStyle = '#0b1238';
+      ctx.fillRect(0, 0, film.width, film.height);
+      ctx.globalCompositeOperation = 'source-over';
+    };
   } else if (cards[view]) main.innerHTML = `<h1>${cards[view]}</h1><p>Download</p>`;
   else if (view !== 'border') main.innerHTML = view === 'compare'
-    ? `<div class="pair"><div class="eink"><h2>v1.6.0, before</h2>${rows.map(r => `<div class="row"><span><mark>${r[0]}</mark></span><span class="none">${r[1]}</span></div>`).join('')}</div>
-       <div class="eink"><h2>v1.6.1, now</h2>${rows.map(r => `<div class="row"><span><mark>${r[0]}</mark></span><span><b>${r[2]}</b><small>${r[3]}</small></span></div>`).join('')}</div></div>`
-    : `<div class="name">শব্দ ভান্ডার <span>v1.6.1</span></div><h1>Tap ভাতের.<br>Get ভাত.</h1>
-       <p class="sub">Free English and Bangla dictionaries for Kindle that now see past the ending.</p>${pair}
+    ? `<div class="pair"><div class="eink"><h2>v1.6.1, Bangla → English file</h2>${rows.map(r => `<div class="row"><span><mark>${r[0]}</mark></span><span class="none">${r[1]}</span></div>`).join('')}</div>
+       <div class="eink"><h2>v1.7.0, one Bangla file</h2>${rows.map(r => `<div class="row"><span><mark>${r[0]}</mark></span><span><b>${r[2]}</b><small>${r[3]}</small></span></div>`).join('')}</div></div>`
+    : `<div class="name">শব্দ ভান্ডার <span>v1.7.0</span></div><h1>One tap.<br>Both languages.</h1>
+       <p class="sub">Free Kindle dictionaries for English and Bangla books.</p>${pair}
        <p class="url">github.com/tahmidxp96/Shobdo-Vandar</p>`;
 
   const draw = () => {
@@ -115,27 +129,17 @@
     }
     if (view !== 'tall' && view !== 'wide') return;
 
-    const box = view === 'tall' ? { x: 8, y: 27, w: 144, h: 52 } : { x: 8, y: 30, w: 112, h: 44 };
-    const word = { base: 'ভাত', parts: [{ t: 'ভা' }, { t: 'তে', keep: 'ত' }, { t: 'র', end: true }] };
-    const d = Loom.dissect(word, box.h, box.w);
-    const floor = view === 'tall' ? h * 0.52 : h - 70;
-    const at = p => [(box.x + p.c) * size, (box.y + d.top + p.r) * size];
-    for (const p of d.cells) if (!p.end) Loom.stitch(ctx, ...at(p), size, Loom.COTTON, p.r & 1);
-    // The ending, caught halfway: its upper stitches hold while the lower ones have come loose
-    ctx.lineCap = 'round';
-    d.cells.filter(p => p.end).forEach((p, i) => {
-      const [x, y] = at(p), depth = (p.r + d.top) / d.h, n = Loom.noise(i), m = Loom.noise(i + 500);
-      if (n > depth * 1.5 - 0.12) { Loom.stitch(ctx, x, y, size, Loom.ZARI, p.r & 1); return; }
-      const fall = (floor - y) * m * m * depth, x1 = x + (Loom.noise(i + 90) - 0.5) * 70 * m, y1 = y + fall, len = 8 + 26 * m;
-      ctx.strokeStyle = Loom.THREAD[Loom.ZARI][i & 1];
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.bezierCurveTo(x1 + 12 * (n - 0.3), y1 + len * 0.4, x1 - 14 * (m - 0.4), y1 + len * 0.7, x1 + 10 * (n - 0.4), y1 + len);
-      ctx.stroke();
-    });
+    // Two cloths halfway through being sewn: Bangla above, English below
+    const box = view === 'tall' ? { x: 0, y: 115, w: 800, h: 450 } : { x: 0, y: 55, w: 620, h: 520 };
+    const art = document.createElement('canvas');
+    art.width = box.w * dpr;
+    art.height = box.h * dpr;
+    const actx = art.getContext('2d');
+    actx.scale(dpr, dpr);
+    Loom.join(box.w, box.h, size, { bangla: 'ভাত', english: 'cooked rice' }, true)(actx, 1950);
+    ctx.drawImage(art, box.x, box.y, box.w, box.h);
   };
-  Promise.all([Loom.ready('ভাতের'), document.fonts.ready]).then(() => view === 'endings' || draw()).then(() => { document.body.dataset.done = 1; });
+  Promise.all([Loom.ready('ভাতের'), document.fonts.ready]).then(() => view === 'endings' || view === 'sewing' || draw()).then(() => { document.body.dataset.done = 1; });
 }
 </script>
 </body>

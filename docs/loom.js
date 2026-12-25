@@ -3,7 +3,8 @@
  *
  * Jamdani, the figured muslin of Dhaka, is woven stitch by stitch on a counted grid, so a
  * motif is a bitmap. This file turns words into such bitmaps and weaves them on a canvas.
- * It draws the cloth in the hero, the "ending comes loose" demo, the page borders and the poster.
+ * It draws the cloth in the hero, the "two cloths sewn into one" and "ending comes loose" demos, the page
+ * borders and the poster.
  */
 const Loom = (() => {
   const FACE = '"Anek Bangla", "Noto Sans Bengali", sans-serif';
@@ -263,6 +264,92 @@ const Loom = (() => {
     return { show, redraw };
   }
 
+  // --- Two cloths sewn into one ---
+  const SEAM = 2600;
+
+  /** One half of the join: bare cloth with a word on it and a zari line along the edge that gets sewn. */
+  function panel(w, h, size, text, kind, edge) {
+    const canvas = document.createElement('canvas'), ctx = sharp(canvas, w, h);
+    const cols = Math.ceil(w / size), rows = Math.ceil(h / size);
+    ground(ctx, 0, 0, w, h, size);
+    const word = raster(text, fit(text, rows * 0.55, cols - 14));
+    const x = Math.round((cols - word.w) / 2), y = Math.round((rows - word.h) / 2);
+    for (const [c, r] of word.cells) stitch(ctx, (x + c) * size, (y + r) * size, size, kind, r);
+    const across = edge === 'left' || edge === 'right';
+    for (let i = 0; i < (across ? rows : cols); i++) {
+      const c = edge === 'left' ? 1 : edge === 'right' ? Math.floor(w / size) - 2 : i;
+      const r = edge === 'top' ? 1 : edge === 'bottom' ? Math.floor(h / size) - 2 : i;
+      stitch(ctx, c * size, r * size, size, ZARI, i);
+    }
+    return canvas;
+  }
+
+  /** Prepares the join of a Bangla word and its English meaning. The result draws any moment t of it, in ms. */
+  function join(w, h, size, pair, stack) {
+    const half = Math.round((stack ? h : w) / 2 / size) * size;
+    const first = stack ? panel(w, half, size, pair.bangla, COTTON, 'bottom') : panel(half, h, size, pair.bangla, COTTON, 'right');
+    const second = stack ? panel(w, h - half, size, pair.english, ZARI, 'top') : panel(w - half, h, size, pair.english, ZARI, 'left');
+    const length = stack ? w : h, pitch = size * 7, count = Math.floor((length - size * 4) / pitch), reach = size * 4;
+
+    return (ctx, t) => {
+      const gap = Math.round((1 - ease(t / 800)) * Math.min(w, h) * 0.11);
+      const shift = (canvas, x, y, cw, ch) => ctx.drawImage(canvas, x, y, cw, ch);
+      ctx.clearRect(0, 0, w, h);
+      if (stack) { shift(first, 0, -gap, w, half); shift(second, 0, half + gap, w, h - half); }
+      else { shift(first, -gap, 0, half, h); shift(second, half + gap, 0, w - half, h); }
+
+      const sewn = Math.max(0, Math.min(1, (t - 800) / (SEAM - 800))) * count;
+      const point = (along, off) => stack ? [along, half + off] : [half + off, along];
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = THREAD[ALTA][0];
+      ctx.lineWidth = size * 0.95;
+      const start = i => size * 3 + i * pitch;
+      for (let i = 0; i < sewn; i++) {
+        const part = Math.min(1, sewn - i);
+        ctx.beginPath();
+        ctx.moveTo(...point(start(i), -reach));
+        ctx.lineTo(...point(start(i) + size * 3 * part, -reach + reach * 2 * part));
+        ctx.stroke();
+      }
+      if (sewn <= 0 || sewn >= count) return;
+      // The needle leads, trailing its thread
+      const part = sewn % 1, along = start(Math.floor(sewn)) + size * 3 * part, off = -reach + reach * 2 * part;
+      const eye = point(along + size * 7, off + size * 6), tip = point(along + size * 15, off + size * 13);
+      ctx.lineWidth = size * 0.6;
+      ctx.beginPath();
+      ctx.moveTo(...point(along, off));
+      ctx.quadraticCurveTo(...point(along + size * 8, off - size * 4), ...eye);
+      ctx.stroke();
+      ctx.strokeStyle = '#e4e8f5';
+      ctx.lineWidth = size * 0.75;
+      ctx.beginPath();
+      ctx.moveTo(...eye);
+      ctx.lineTo(...tip);
+      ctx.stroke();
+    };
+  }
+
+  function joiner(canvas) {
+    let run = 0, last = null;
+
+    function show(pair, { play = false, onSettle = () => {} } = {}) {
+      const id = ++run;
+      last = pair;
+      const w = canvas.clientWidth, h = canvas.clientHeight, stack = w < 600;
+      const ctx = sharp(canvas, w, h), draw = join(w, h, stack ? 3 : 4, pair, stack);
+      if (!play || still()) { draw(ctx, SEAM); onSettle(); return; }
+      let t0 = 0;
+      const frame = now => {
+        if (id !== run) return;
+        t0 = t0 || now;
+        draw(ctx, Math.min(SEAM, now - t0));
+        if (now - t0 < SEAM) requestAnimationFrame(frame); else onSettle();
+      };
+      requestAnimationFrame(frame);
+    }
+    return { show, redraw: () => { if (last) show(last); } };
+  }
+
   /** The border as an image, for section edges. */
   function borderImage(size = 3) {
     const c = document.createElement('canvas');
@@ -283,5 +370,5 @@ const Loom = (() => {
   /** Consonant clusters, for example ব্দ from ব + ্ + দ. */
   const conjuncts = text => [...new Set(text.normalize('NFC').match(/[\u0995-\u09b9](?:\u09cd[\u0995-\u09b9\u09af])+/g) || [])];
 
-  return { ready, cloth, unraveller, borderImage, letters, conjuncts, still, fit, raster, dissect, stitch, ground, border, teeth, buti, noise, BORDER, TEETH, COTTON, ZARI, FAINT, ALTA, THREAD };
+  return { ready, cloth, unraveller, join, joiner, borderImage, letters, conjuncts, still, fit, raster, dissect, stitch, ground, border, teeth, buti, noise, BORDER, TEETH, COTTON, ZARI, FAINT, ALTA, THREAD };
 })();
