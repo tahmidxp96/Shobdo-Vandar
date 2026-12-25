@@ -1,0 +1,71 @@
+name: Compiler timing (temporary)
+on:
+  push:
+    branches: [claude/project-thread-f5gj96]
+    paths: ['.github/bench/**', '.github/workflows/bench.yml']
+permissions:
+  contents: read
+jobs:
+  input:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 kindle_dictionary_builder.py > /dev/null
+      - run: |
+          mkdir out && mv build/bn build/en-bn out/
+          tar czf input.tgz -C out .
+      - uses: actions/upload-artifact@v4
+        with: {name: input, path: input.tgz, compression-level: 0}
+  bench:
+    needs: input
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15-intel, set: a}
+          - {os: macos-15-intel, set: b}
+          - {os: macos-15-intel, set: c}
+          - {os: macos-15, set: a}
+          - {os: macos-15, set: b}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: input}
+      - name: Extract kindlegen without installing
+        run: |
+          sysctl -n machdep.cpu.brand_string hw.ncpu hw.memsize
+          time curl -sfL "https://d2bzeorukaqrvt.cloudfront.net/KindlePreviewerInstaller.pkg" -o "$RUNNER_TEMP/kp.pkg"
+          ls -la "$RUNNER_TEMP/kp.pkg"
+          time pkgutil --expand-full "$RUNNER_TEMP/kp.pkg" "$RUNNER_TEMP/kp"
+          bin=$(find "$RUNNER_TEMP/kp" -name kindlegen -type f | head -1); echo "$bin"
+          file "$bin"; otool -L "$bin"; ls -la "$(dirname "$bin")" | head -40
+          mkdir kg && cp "$bin" kg/ && ./kg/kindlegen | head -30 || true
+          mkdir in && tar xzf input.tgz -C in
+      - name: Time it
+        shell: bash
+        run: |
+          run() { # name dir flags...
+            local name=$1 dir=$2; shift 2
+            local s=$(date +%s)
+            ./kg/kindlegen "$dir/dict.opf" "$@" -o "$name.mobi" > "$name.log" 2>&1
+            echo "RESULT $name $(( $(date +%s) - s ))s exit $? $(python3 .github/bench/digest.py "$dir/$name.mobi")"
+          }
+          case ${{ matrix.set }} in
+            a) run base in/en-bn
+               run nosrc in/en-bn -dont_append_source
+               run c0 in/en-bn -dont_append_source -c0
+               run mobi7 in/en-bn -dont_append_source -gen_ff_mobi7
+               run bnosrc in/bn -dont_append_source
+               tail -30 in/../nosrc.log ;;
+            b) run base in/bn & sleep 120; sample kindlegen 20 -file s.txt >/dev/null 2>&1; wait
+               grep -A60 "Sort by top of stack" s.txt | head -60 ;;
+            c) python3 - <<'P'
+          import re, glob
+          for f in glob.glob('in/bn/content_*.html'):
+              t = open(f, encoding='utf-8').read()
+              open(f, 'w', encoding='utf-8').write(re.sub(r'\n\s+', '\n', t))
+          P
+               run compact in/bn -dont_append_source
+               run compactc0 in/bn -dont_append_source -c0 ;;
+          esac
