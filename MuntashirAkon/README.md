@@ -8,4 +8,6 @@ This directory contains the large-scale monolingual Bangla-to-Bangla dictionary 
 * **Dataset Size**: 46,558 entries of rich monolingual definitions.
 
 ## Licensing
-The dataset and project are distributed under the **GNU General Public License (GPL)**. All reuse of this data remains compliant with the GPL open-source requirements.
+The original repository is under the **GNU General Public License, version 3 (GPL-3.0)**. The full text is in [`LICENSE`](LICENSE).
+
+The original project does not say where the definitions first came from, so their origin is not confirmed. To build the dictionaries without them, run `python3 kindle_dictionary_builder.py --without MuntashirAkon`.

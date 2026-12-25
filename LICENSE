@@ -24,18 +24,19 @@ SOFTWARE.
 
 ### 📚 Third-Party Data Attribution & Licensing
 
-This repository contains database compilation pipelines that ingest, consolidate, and format bilingual lexical data from several open-source and public-domain resources. The MIT License above applies **strictly to the pipeline builder source code** (`kindle_dictionary_builder.py`, workflow files, and utility configurations).
+This repository contains database compilation pipelines that ingest, consolidate, and format lexical data from several sources. The MIT License above applies **strictly to the pipeline builder source code** (`kindle_dictionary_builder.py`, workflow files, and utility configurations). It does not cover the dictionary data.
 
-The raw dictionary data and vocabularies remain the intellectual properties of their respective authors and projects:
+The dictionary data remains the property of its authors and projects, each under its own licence. Where a licence or origin is not confirmed, this list says so:
 
-1. **Aparajeyo Dictionary:** Compiled English-to-Bangla and Bangla-to-English dictionary by Nazmul Hossain Nihal and the [Aparajeyo Bangla Express Community](https://facebook.com/groups/aparajeyobangla).
-2. **MinhasKamal (Bangla Dictionary):** Large-scale English-to-Bangla translation mappings from the MIT-licensed [MinhasKamal/BengaliDictionary](https://github.com/MinhasKamal/BengaliDictionary) repository.
-3. **Ridmik Dictionary:** High-quality Bangla-to-English word list mappings by Ridmik Labs, creators of the open-source [Ridmik Keyboard](https://github.com/ridmik).
-4. **Ankur Dictionary:** English-to-Bangla translation terminology database compiled by the open-source [Ankur Bangla Project](http://www.ankur.org.bd/) (distributed under the GPL License).
-5. **Wiktionary Bilingual Dataset:** Collaborative community-driven definitions and bilingual translations from [Wiktionary](https://www.wiktionary.org/) (distributed under the CC-BY-SA 3.0 License).
-6. **Hunspell Spelling Dictionary:** Standardized Bengali spell-checker lemmas and orthographical reference definitions from [Hunspell](https://hunspell.github.io/) / [hunspell-bn](https://github.com/tushar-rishav/hunspell-bn) (distributed under the LGPL/GPL License).
-7. **BoiBhai Monolingual Dictionary:** Crowdsourced and collaborative Bengali-to-Bengali monolingual dictionary containing pronunciation, etymology, ontology, and native definition data from [BoiBhai bn-dict-database](https://github.com/BoiBhai/bn-dict-database).
-8. **MuntashirAkon Monolingual Dictionary:** Extensive Bangla-to-Bangla monolingual definitions and grammatical etymologies from [MuntashirAkon/BanglaDictionary](https://github.com/MuntashirAkon/BanglaDictionary) (distributed under the GNU GPL License).
+1. **Aparajeyo Dictionary:** English-to-Bangla and Bangla-to-English word lists credited to Nazmul Hossain Nihal and the [Aparajeyo community](https://facebook.com/groups/aparajeyobangla). We have not found a licence for this data. Its English-to-Bangla list is nearly the same as MinhasKamal's.
+2. **MinhasKamal (Bangla Dictionary):** English-to-Bangla word list by Minhas Kamal, from [MinhasKamal/BengaliDictionary](https://github.com/MinhasKamal/BengaliDictionary), under GPL-3.0. A copy of the licence is in `MinhasKamal/`.
+3. **Ridmik Dictionary:** The word database of Ridmik Dictionary, an Android app by Rafi Kamal, from [rafi-kamal/Bangla-Dictionary](https://github.com/rafi-kamal/Bangla-Dictionary), under GPL-2.0. Its author says it is based on Ankur's dictionary database. A copy of the licence is in `Ridmik/`. Earlier versions of this page wrongly credited Ridmik Labs, the makers of Ridmik Keyboard, and an MIT licence.
+4. **Ankur Dictionary:** English-to-Bangla word list credited to the [Ankur Bangla Project](http://www.ankur.org.bd/). It has been labelled GPL here, but we have not been able to confirm its licence.
+5. **Wiktionary:** `wiktionary_dictionary.json` is a 24-word sample credited to [Wiktionary](https://www.wiktionary.org/), under CC BY-SA 3.0. `bengali_wiktionary.jsonl` is adapted from the Bengali section of [English Wiktionary](https://en.wiktionary.org/) by its contributors, extracted by [kaikki.org](https://kaikki.org/dictionary/Bengali/), under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+6. **Hunspell Spelling Dictionary:** A 30-word spelling sample credited to [Hunspell](https://hunspell.github.io/)'s Bengali word list. The repository we linked to, `tushar-rishav/hunspell-bn`, could not be found in December 2026, so its origin and licence are not confirmed.
+7. **BoiBhai Monolingual Dictionary:** An 11-word sample credited to the BoiBhai Bengali dictionary. The repository we linked to, `BoiBhai/bn-dict-database`, could not be found in December 2026, so its origin and licence are not confirmed.
+8. **MuntashirAkon Monolingual Dictionary:** Bangla definitions and word origins from [MuntashirAkon/BanglaDictionary](https://github.com/MuntashirAkon/BanglaDictionary) by Muntashir Al-Islam, published under GPL-3.0. That project does not say where the definitions first came from, so their origin is not confirmed. A copy of the licence is in `MuntashirAkon/`.
+9. **WordNet 3.0 and the CMU Pronouncing Dictionary:** Copyright 2006 by Princeton University, and Copyright 1993-2008 Carnegie Mellon University. Their full notices are in `EnglishReference/`.
 
 ---
 

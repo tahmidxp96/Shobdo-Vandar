@@ -1,15 +1,15 @@
-# Ridmik Bangla-to-English Dictionary Staging 📚🇧🇩
+# Ridmik Dictionary Staging 📚🇧🇩
 
-This folder holds the raw word list mapping database for the **Ridmik Keyboard Dictionary** project.
+This folder holds the English-to-Bangla word database of **Ridmik Dictionary**, an open-source Android app.
 
 ---
 
 ## ⚖️ License & Attribution
 
-* **Original Creator/Author:** Ridmik Labs (Shamim Hasnath and team)
-* **Original Project Reference:** Part of the open-source dictionary data used in Ridmik Keyboard and Android repositories ([Ridmik Labs GitHub](https://github.com/ridmik)).
-* **License:** MIT License / Open Source.
-* **Details:** This raw `dictionary` file contains clean, structured Bangla headwords mapped to their direct English translations.
+* **Original Creator/Author:** Rafi Kamal
+* **Original Project:** [rafi-kamal/Bangla-Dictionary](https://github.com/rafi-kamal/Bangla-Dictionary). The `dictionary` file here is identical to its `assets/dictionary`. Its README says it is based on Ankur's dictionary database.
+* **License:** GNU General Public License, version 2 (GPL-2.0), as stated in the original repository. The full text is in [`COPYING.txt`](COPYING.txt).
+* **Correction:** before December 2026 this file wrongly credited Ridmik Labs, the makers of Ridmik Keyboard, and an MIT licence.
 
 ---
 

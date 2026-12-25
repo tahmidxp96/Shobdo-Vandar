@@ -6,9 +6,9 @@ This folder holds the staged monolingual dictionary JSON database compiled under
 
 ## ⚖️ License & Attribution
 
-* **Original Project Reference:** [BoiBhai bn-dict-database](https://github.com/BoiBhai/bn-dict-database)
+* **Original Project Reference:** `BoiBhai/bn-dict-database` on GitHub, which could not be found in December 2026.
 * **Project Nature:** A crowdsourced, collaborative Bengali lexical database containing ontological properties, etymology, synonyms, parts of speech, and native definitions.
-* **License:** Open Source / Creative Commons / Community Contributed.
+* **License:** Not confirmed. This folder holds an 11-word sample, and we have found no licence statement for it.
 * **Credits:** Special thanks to the BoiBhai open-source contributors for maintaining a structured, modern lexical database for the Bengali language.
 
 ---

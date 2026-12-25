@@ -768,7 +768,7 @@ def _populate_staging_impl(conn, without=()):
                 if len(row) >= 2 and row[0].strip() and row[1].strip():
                     minhas_records.append((
                         'MinhasKamal',
-                        'MIT',
+                        'GPL-3.0',
                         row[0].strip(),
                         'en-bn',
                         None,
@@ -792,7 +792,7 @@ def _populate_staging_impl(conn, without=()):
                 if en and bn and en.strip() and bn.strip():
                     ridmik_records.append((
                         'Ridmik',
-                        'Open Source',
+                        'GPL-2.0',
                         en.strip(),
                         'en-bn',
                         None,
@@ -821,7 +821,7 @@ def _populate_staging_impl(conn, without=()):
                     if len(parts) == 2 and parts[0].strip() and parts[1].strip():
                         aparajeyo_records.append((
                             'Aparajeyo',
-                            'Open Source',
+                            'No licence found',
                             parts[0].strip(),
                             'en-bn',
                             None,
@@ -843,7 +843,7 @@ def _populate_staging_impl(conn, without=()):
                     if len(parts) == 2 and parts[0].strip() and parts[1].strip():
                         aparajeyo_records.append((
                             'Aparajeyo',
-                            'Open Source',
+                            'No licence found',
                             parts[0].strip(),
                             'bn-en',
                             None,
@@ -867,7 +867,7 @@ def _populate_staging_impl(conn, without=()):
                 if len(row) >= 2 and row[0].strip() and row[1].strip():
                     ankur_records.append((
                         'Ankur',
-                        'GPL',
+                        'Not confirmed',
                         row[0].strip(),
                         'en-bn',
                         None,
@@ -962,7 +962,7 @@ def _populate_staging_impl(conn, without=()):
                     # Ingest Hunspell as verified spelling reference
                     hunspell_records.append((
                         'Hunspell',
-                        'LGPL',
+                        'Not confirmed',
                         word,
                         'bn-en',
                         None,
@@ -1009,7 +1009,7 @@ def _populate_staging_impl(conn, without=()):
                     if word and meanings:
                         boibhai_records.append((
                             'BoiBhai',
-                            'Open Source',
+                            'Not confirmed',
                             word,
                             'bn-bn',
                             pos if pos else None,
@@ -1053,7 +1053,7 @@ def _populate_staging_impl(conn, without=()):
                 for w in words:
                     muntashir_records.append((
                         'MuntashirAkon',
-                        'GNU GPL',
+                        'GPL-3.0',
                         w,
                         'bn-bn',
                         None,  # POS is embedded inside the HTML definition block

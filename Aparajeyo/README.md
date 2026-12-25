@@ -10,7 +10,7 @@ This folder holds the raw database assets for the **Aparajeyo Dictionary** compi
 * **Source Files Included:**
   * `entobn.abedb` (English to Bangla SQLite)
   * `bntoen.abedb` (Bangla to English SQLite)
-* **License Scheme:** Open Database License / Creative Commons equivalent for open-source datasets.
+* **License:** None found. Earlier versions of this file named an open database or Creative Commons licence, but we have found no statement from the authors that supports it. The English-to-Bangla list is nearly the same as MinhasKamal's, which is under GPL-3.0.
 * **Original Project Reference:** [Aparajeyo Bangla Express Dictionary](https://facebook.com/groups/aparajeyobangla) / Nazmul Hossain Nihal's compilation work.
 
 ---
