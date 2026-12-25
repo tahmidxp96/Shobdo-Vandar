@@ -8,8 +8,8 @@ This folder holds the staged spelling dictionary (`.dic`) file for **Hunspell** 
 
 * **Original Project:** [Hunspell Spell Checker](https://hunspell.github.io/) / [LibreOffice Dictionaries](https://github.com/LibreOffice/dictionaries).
 * **Reference Links:**
-  * [hunspell-bn](https://github.com/tushar-rishav/hunspell-bn) (Community-maintained Bengali spelling dictionaries).
-* **License:** GNU Lesser General Public License (**LGPL**) / GPL / MPL tri-licensed.
+  * `tushar-rishav/hunspell-bn` on GitHub, which could not be found in December 2026.
+* **License:** Not confirmed. This folder holds a 30-word sample. Hunspell itself is under LGPL/GPL/MPL, but we have not confirmed where this word list came from.
 * **Credits:** Special thanks to open-source contributors who compiled and standardized the Bengali spell-checker dictionaries.
 
 ---
