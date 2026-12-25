@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<!--
+  Source of the poster and the README pictures, drawn with docs/loom.js.
+  tools/render_poster.js photographs each ?view= and films ?view=endings.
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Shobdo Vandar poster</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;700&family=Tiro+Bangla:ital@0;1&display=block">
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { position: relative; overflow: hidden; background: #1a2a78; color: #fbf8ef; font-family: 'Anek Bangla', sans-serif; }
+  canvas { position: absolute; inset: 0; }
+  main { position: absolute; }
+  h1 { font-weight: 800; line-height: 1.02; }
+  .name { font-weight: 700; }
+  .name span { color: #ffc53d; }
+  .sub { color: #ccd4fa; line-height: 1.35; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; }
+  .eink { background: #ecebe4; color: #17171a; border: 9px solid #1d1d20; border-radius: 12px; padding: 12px 16px; font-family: 'Tiro Bangla', serif; }
+  .eink h2 { font: 700 17px 'Anek Bangla'; border-bottom: 1px solid #b9b8b0; padding-bottom: 4px; margin-bottom: 9px; }
+  .eink mark { background: #17171a; color: #ecebe4; padding: 0 5px; }
+  .eink p { font-size: 18px; line-height: 1.4; }
+  .pop { margin-top: 10px; border: 2px solid #17171a; border-radius: 3px; background: #fbfbf8; padding: 8px 11px; }
+  .pop.miss { border-style: dashed; color: #55555c; }
+  .pop p { font-size: 16px; }
+  .url { font: 15px 'JetBrains Mono'; color: #ccd4fa; }
+
+  [data-view=tall] { width: 800px; height: 1000px; }
+  [data-view=tall] main { left: 50px; right: 50px; top: 74px; bottom: 72px; display: flex; flex-direction: column; }
+  [data-view=tall] .name { font-size: 30px; }
+  [data-view=tall] h1 { margin-top: auto; font-size: 72px; }
+  [data-view=tall] .sub { font-size: 22px; margin: 6px 0 18px; }
+  [data-view=tall] .pair { gap: 18px; }
+  [data-view=tall] .url { margin-top: 16px; }
+
+  [data-view=wide] { width: 1200px; height: 630px; }
+  [data-view=wide] main { left: 640px; right: 50px; top: 84px; bottom: 76px; display: flex; flex-direction: column; }
+  [data-view=wide] .name { font-size: 28px; }
+  [data-view=wide] h1 { font-size: 68px; margin-top: 6px; }
+  [data-view=wide] .sub { font-size: 20px; margin: 6px 0 auto; }
+  [data-view=wide] .pair { gap: 14px; }
+  [data-view=wide] .url { display: none; }
+
+  [data-view=compare] { width: 1200px; height: 610px; }
+  [data-view=compare] main { inset: 82px 50px 40px; }
+  [data-view=compare] .pair { gap: 28px; height: 100%; }
+  [data-view=compare] .eink { padding: 18px 24px; }
+  [data-view=compare] .eink h2 { font-size: 24px; margin-bottom: 14px; }
+  .row { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: start; height: 96px; padding: 12px 0; border-bottom: 1px solid #cfcec6; font-size: 23px; line-height: 1.35; }
+  .row:last-child { border: 0; }
+  .row small { display: block; font-size: 17px; line-height: 1.4; }
+  .row .none { color: #6a6a72; }
+
+  [data-view=endings] { width: 900px; height: 270px; }
+  [data-view=border] { width: 1200px; height: 55px; }
+  [data-view^=card] { width: 400px; height: 250px; }
+  [data-view^=card] main { inset: 55px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  [data-view^=card] h1 { font-size: 40px; }
+  [data-view^=card] p { background: #fbf8ef; color: #14205f; font-weight: 700; font-size: 30px; line-height: 1; padding: 15px 34px 12px; border-radius: 8px; }
+</style>
+</head>
+<body>
+<canvas></canvas>
+<main></main>
+<script src="../docs/loom.js"></script>
+<script>
+{
+  const view = new URLSearchParams(location.search).get('view') || 'tall';
+  document.body.dataset.view = view;
+  const main = document.querySelector('main');
+  const pair = `<div class="pair">
+    <div class="eink"><h2>v1.6.0</h2><p lang="bn">গরম <mark>ভাতের</mark> গন্ধে</p><div class="pop miss"><p>No entry found</p></div></div>
+    <div class="eink"><h2>v1.6.1</h2><p lang="bn">গরম <mark>ভাতের</mark> গন্ধে</p><div class="pop"><p lang="bn"><b>ভাত</b> … প্রস্তুত খাবারবিশেষ, অন্ন।</p></div></div>
+  </div>`;
+  const rows = [
+    ['ভাতের', 'No entry found', 'ভাত', 'ফুটন্ত জলে চাল সিদ্ধ করে প্রস্তুত খাবারবিশেষ, অন্ন।'],
+    ['ভাত।', 'No entry found', 'ভাত', 'The full stop no longer gets in the way.'],
+    ['খেয়েছি', 'No entry found', 'খাওয়া', '১. ভোজন করা, আহার করা; …'],
+    ['armouries', 'An entry with no meaning', 'armoury', 'অস্ত্রাগার'],
+  ];
+  const cards = { 'card-en-bn': 'English → Bangla', 'card-bn-en': 'Bangla → English', 'card-bn-bn': 'Bangla → Bangla' };
+  const endings = [
+    { base: 'ভাত', parts: [{ t: 'ভা' }, { t: 'তে', keep: 'ত' }, { t: 'র', end: true }] },
+    { base: 'করা', parts: [{ t: 'ক' }, { t: 'রে', keep: 'র' }, { t: 'ছিলেন', end: true }] },
+    { base: 'খাওয়া', parts: [{ t: 'খে', keep: 'খ' }, { t: 'য়েছি', end: true }] },
+  ];
+  if (view === 'endings') {
+    const film = document.querySelector('canvas');
+    film.style.cssText = 'width:900px;height:270px';
+    const u = Loom.unraveller(film);
+    window.play = i => u.show(endings[i], { play: true });
+  } else if (cards[view]) main.innerHTML = `<h1>${cards[view]}</h1><p>Download</p>`;
+  else if (view !== 'border') main.innerHTML = view === 'compare'
+    ? `<div class="pair"><div class="eink"><h2>v1.6.0, before</h2>${rows.map(r => `<div class="row"><span><mark>${r[0]}</mark></span><span class="none">${r[1]}</span></div>`).join('')}</div>
+       <div class="eink"><h2>v1.6.1, now</h2>${rows.map(r => `<div class="row"><span><mark>${r[0]}</mark></span><span><b>${r[2]}</b><small>${r[3]}</small></span></div>`).join('')}</div></div>`
+    : `<div class="name">শব্দ ভান্ডার <span>v1.6.1</span></div><h1>Tap ভাতের.<br>Get ভাত.</h1>
+       <p class="sub">Free English and Bangla dictionaries for Kindle that now see past the ending.</p>${pair}
+       <p class="url">github.com/tahmidxp96/Shobdo-Vandar</p>`;
+
+  const draw = () => {
+    const w = document.body.clientWidth, h = document.body.clientHeight, size = 5, dpr = devicePixelRatio;
+    const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+    canvas.width = w * dpr; canvas.height = h * dpr;
+    canvas.style.cssText = `width:${w}px;height:${h}px`;
+    ctx.scale(dpr, dpr);
+    Loom.ground(ctx, 0, 0, w, h, size);
+    const cols = w / size, last = h / size;
+    for (let c = 0; c < cols; c++) for (let r = 0; r < Loom.BORDER; r++) {
+      const k = Loom.border(r, c);
+      if (!k) continue;
+      Loom.stitch(ctx, c * size, r * size, size, k, r);
+      if (view === 'tall' || view === 'wide') Loom.stitch(ctx, c * size, (last - 1 - r) * size, size, k, r);
+    }
+    if (view !== 'tall' && view !== 'wide') return;
+
+    const box = view === 'tall' ? { x: 8, y: 27, w: 144, h: 52 } : { x: 8, y: 30, w: 112, h: 44 };
+    const word = { base: 'ভাত', parts: [{ t: 'ভা' }, { t: 'তে', keep: 'ত' }, { t: 'র', end: true }] };
+    const d = Loom.dissect(word, box.h, box.w);
+    const floor = view === 'tall' ? h * 0.52 : h - 70;
+    const at = p => [(box.x + p.c) * size, (box.y + d.top + p.r) * size];
+    for (const p of d.cells) if (!p.end) Loom.stitch(ctx, ...at(p), size, Loom.COTTON, p.r & 1);
+    // The ending, caught halfway: its upper stitches hold while the lower ones have come loose
+    ctx.lineCap = 'round';
+    d.cells.filter(p => p.end).forEach((p, i) => {
+      const [x, y] = at(p), depth = (p.r + d.top) / d.h, n = Loom.noise(i), m = Loom.noise(i + 500);
+      if (n > depth * 1.5 - 0.12) { Loom.stitch(ctx, x, y, size, Loom.ZARI, p.r & 1); return; }
+      const fall = (floor - y) * m * m * depth, x1 = x + (Loom.noise(i + 90) - 0.5) * 70 * m, y1 = y + fall, len = 8 + 26 * m;
+      ctx.strokeStyle = Loom.THREAD[Loom.ZARI][i & 1];
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.bezierCurveTo(x1 + 12 * (n - 0.3), y1 + len * 0.4, x1 - 14 * (m - 0.4), y1 + len * 0.7, x1 + 10 * (n - 0.4), y1 + len);
+      ctx.stroke();
+    });
+  };
+  Promise.all([Loom.ready('ভাতের'), document.fonts.ready]).then(() => view === 'endings' || draw()).then(() => { document.body.dataset.done = 1; });
+}
+</script>
+</body>
+</html>
