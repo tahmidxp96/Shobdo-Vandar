@@ -57,7 +57,7 @@ class TestBanglaDefinitions(LayoutCase):
     def test_sections(self):
         entry = parse_bangla_definition(SHOILO, 'শৈল')
         self.assertEqual(entry['latin'], 'śaila')
-        self.assertEqual(entry['blocks'], [(['বি'], ['পর্বত।']), (['বিণ'], ['শিলাসম্বন্ধীয়', 'শিলাজাত।'])])
+        self.assertEqual(entry['blocks'], [(['বি'], ['পর্বত।']), (['বিণ'], [fix_spelling('শিলাসম্বন্ধীয়'), 'শিলাজাত।'])])
         self.assertEqual(entry['origin'], ['সং. শিলা + অ'])
         self.assertEqual([r[0] for r in entry['related']], ['শৈলজ', 'শৈলজা', ''])
 
@@ -69,7 +69,7 @@ class TestBanglaDefinitions(LayoutCase):
 
     def test_unusual_definition_is_kept_whole(self):
         raw = '<p>কোনো নিয়ম না মানা লেখা</p>'
-        self.assertEqual(EntryLayout('bn-bn').render('কোনো', [meaning(raw, source='MuntashirAkon')])[1], raw)
+        self.assertEqual(EntryLayout('bn-bn').render('কোনো', [meaning(raw, source='MuntashirAkon')])[1], fix_spelling(raw))
 
     def test_long_phrase_lists_are_capped(self):
         layout = EntryLayout('bn-bn')
@@ -90,6 +90,7 @@ class TestBanglaDefinitions(LayoutCase):
 
     def test_spelling_repair(self):
         self.assertEqual(fix_spelling('স্হান উত্পন্ন হঠাত্'), 'স্থান উৎপন্ন হঠাৎ')
+        self.assertEqual(fix_spelling('পা\u09af\u09bc'), 'পা\u09df')
         self.assertEqual(fix_spelling('পত্র সত্তা'), 'পত্র সত্তা')
 
 

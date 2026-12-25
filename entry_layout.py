@@ -18,6 +18,7 @@ import json
 import os
 import re
 import sqlite3
+import unicodedata
 from xml.sax.saxutils import escape
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
@@ -75,7 +76,14 @@ SUPERSCRIPT = '[⁰¹²³⁴-⁹]'
 
 
 def fix_spelling(text):
-    """Repairs two spellings left by the source's old font conversion: স্হান -> স্থান, উত্পন্ন -> উৎপন্ন."""
+    """
+    Repairs two spellings left by the source's old font conversion: স্হান -> স্থান, উত্পন্ন -> উৎপন্ন.
+
+    ড়, ঢ় and য় become single code points, as headwords are spelled, so that the two can be compared.
+    """
+    text = unicodedata.normalize('NFC', text)
+    for split, single in (('\u09a1\u09bc', '\u09dc'), ('\u09b0\u09bc', '\u09dc'), ('\u09a2\u09bc', '\u09dd'), ('\u09af\u09bc', '\u09df')):
+        text = text.replace(split, single)
     text = text.replace('স্হ', 'স্থ')
     return re.sub(rf'ত্(?=[পকসফখ]|[^{BANGLA_LETTER}\u200c\u200d]|$)', 'ৎ', text)
 
