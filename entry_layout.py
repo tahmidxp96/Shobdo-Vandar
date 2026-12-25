@@ -39,6 +39,7 @@ hr { margin: 6px 0; }
 LABELS = {
     'en-bn': {'english': 'IN ENGLISH', 'forms': 'FORMS'},
     'bn-en': {'origin': 'ORIGIN'},
+    'bn': {'bangla': 'বাংলা অর্থ', 'origin': 'উৎস', 'phrases': 'বাগধারা ও প্রয়োগ', 'related': 'সম্পর্কিত শব্দ', 'also': 'আরও', 'variant': 'অন্য রূপ'},
     'bn-bn': {'origin': 'উৎস', 'phrases': 'বাগধারা ও প্রয়োগ', 'related': 'সম্পর্কিত শব্দ', 'also': 'আরও', 'variant': 'অন্য রূপ'},
 }
 
@@ -248,9 +249,10 @@ class EntryLayout:
                 return
             if not conn.execute("SELECT 1 FROM sqlite_master WHERE name = 'source_ingestion'").fetchone():
                 return
-            if self.direction == 'bn-bn':
+            if self.direction in ('bn-bn', 'bn'):
                 self.headwords = {fix_spelling(w) for (w,) in conn.execute(
                     "SELECT headword_raw FROM source_ingestion WHERE lookup_direction = 'bn-bn'")}
+            if self.direction == 'bn-bn':
                 return
             # Keyed by the repaired spelling, so a headword matches whether or not it was repaired earlier
             self.definitions = {fix_spelling(w): d for w, d in conn.execute(
@@ -298,6 +300,8 @@ class EntryLayout:
             return self._render_english(lemma, senses)
         if self.direction == 'bn-en':
             return self._render_bangla_english(lemma, senses)
+        if self.direction == 'bn':
+            return self._render_merged(lemma, senses)
         return self._render_bangla(lemma, senses)
 
     @staticmethod
@@ -395,16 +399,19 @@ class EntryLayout:
             body += paragraph(f'{number}<b>{escape(", ".join(s["meanings"]))}</b>{example}')
         return body
 
-    def _render_bangla_english(self, lemma, senses):
-        equivalents = self._english_equivalents(lemma, [s for s in senses if s.get('source') != 'Hunspell'])
+    def _english_body(self, lemma, senses):
+        """The English side of a Bangla headword."""
         wiktionary = [s for s in senses if s.get('source') == 'Wiktionary']
+        if wiktionary:                  # written as definitions, so better than a reversed word list
+            return self._glosses(wiktionary)
+        equivalents = self._english_equivalents(lemma, [s for s in senses if s.get('source') != 'Hunspell'])
+        return paragraph(f'<b>{escape(", ".join(equivalents))}</b>') if equivalents else self._meanings(senses)
+
+    def _render_bangla_english(self, lemma, senses):
+        body = self._english_body(lemma, senses)
         definition = self.definitions.get(fix_spelling(lemma))
         parsed = parse_bangla_definition(definition, lemma) if definition else None
         pos = self._known_pos(senses)
-        if wiktionary:
-            body = self._glosses(wiktionary)     # written for a Bangla reader's lookup, so better than a reversed list
-        else:
-            body = paragraph(f'<b>{escape(", ".join(equivalents))}</b>') if equivalents else self._meanings(senses)
         if not parsed:
             return self._headline(self._pronunciation(senses), pos), body
         pos = pos or list(dict.fromkeys(BANGLA_POS[p][1] for block, _ in parsed['blocks'] for p in block))
@@ -412,10 +419,60 @@ class EntryLayout:
             body += paragraph(label(self.labels['origin']) + escape(format_origin(parsed['origin'][0], english=True)), 'label')
         return self._headline(self._pronunciation(senses) or parsed['latin'], pos), body
 
+    def _render_merged(self, lemma, senses):
+        """One Bangla entry for both kinds of reader: the English meaning, then the Bangla definition."""
+        english = [s for s in senses if s['part'] == 'en']
+        bangla = [s for s in senses if s['part'] == 'bn']
+        bases = {s['part'][:2]: s for s in senses if s['part'] in ('en-base', 'bn-base')}
+
+        body = self._english_body(lemma, english)
+        head, pos = self._pronunciation(english), self._known_pos(english)
+        if 'en' in bases:
+            base = bases['en']
+            kind = 'form of' if base['certain'] else 'may be a form of'
+            line = paragraph(f'{kind} <b>{escape(base["lemma"])}</b>: {escape(", ".join(self._english_words(base)))}')
+        definitions = []
+        for sense in bangla:
+            latin, part = self._bangla_body(lemma, sense) if sense.get('source') == 'MuntashirAkon' else ('', self._meanings([sense]))
+            head = head or latin or sense.get('pronunciation', '')
+            definitions.append(part)
+        if 'bn' in bases:
+            base = bases['bn']
+            words = self._first_definition(base)
+            definitions.append(paragraph(f'<b>{escape(base["lemma"])}</b> শব্দের রূপ' + (f': {words}' if words else '')))
+        if definitions:
+            # A label sets the two languages apart, but only when both are there
+            body += (paragraph(label(self.labels['bangla']), 'label') if body else '') + ''.join(definitions)
+        if 'en' in bases:
+            # The forms of the commonest verbs are nearly always the verb. Others may be chance (দারা is not from দা)
+            body = line + body if bases['en']['certain'] else body + line
+        return self._headline(head, pos), body
+
+    def _english_words(self, base):
+        """A short English meaning of the word that a form belongs to."""
+        glosses = [m for s in base['senses'] if s.get('source') == 'Wiktionary' for m in s['meanings']]
+        return glosses[:1] or self._english_equivalents(base['lemma'], base['senses'])[:4]
+
+    @staticmethod
+    def _first_definition(base):
+        """Markup of the first Bangla sense of the word that a form belongs to."""
+        for sense in base['senses']:
+            if sense.get('source') != 'MuntashirAkon':
+                return escape(', '.join(sense['meanings']))
+            parsed = parse_bangla_definition(sense['meanings'][0], base['lemma'])
+            if parsed:
+                return markup_sense(next(t for _, block in parsed['blocks'] for t in block if t), fix_spelling(base['lemma']))
+        return ''
+
     def _render_bangla(self, lemma, senses):
         source = next((s for s in senses if s.get('source') == 'MuntashirAkon'), None)
         if not source:
             return self._headline(self._pronunciation(senses), self._known_pos(senses)), self._meanings(senses)
+        latin, body = self._bangla_body(lemma, source)
+        return self._headline(latin, []), body
+
+    def _bangla_body(self, lemma, source):
+        """Returns (pronunciation, markup) for one definition of the MuntashirAkon dictionary."""
         parsed = parse_bangla_definition(source['meanings'][0], lemma)
         if not parsed:
             return '', fix_spelling(source['meanings'][0])
@@ -440,7 +497,7 @@ class EntryLayout:
         related = [r for r in parsed['related'] if r not in phrases]
         body += self._related('phrases', phrases, MAX_PHRASES, plain)
         body += self._related('related', related, MAX_RELATED, plain)
-        return self._headline(parsed['latin'], []), body
+        return parsed['latin'], body
 
     def _related(self, name, items, limit, headword):
         """Lists items in full up to the limit. Past it, an item with an entry of its own is only named."""
@@ -475,6 +532,14 @@ GUIDES = {
         ('/abhi-byakti/', 'The word in Latin letters.'),
         ('Bold English', 'English equivalents, the most common first.'),
         ('ORIGIN', 'The language the word comes from and how it is formed.')]),
+    'bn': ('How to read an entry', 'শৈল', ' /śaila/', [
+        ('/śaila/', 'The word in Latin letters.'),
+        ('Bold English', 'The English meaning, when there is one. It always comes first.'),
+        ('বাংলা অর্থ', 'The definition in Bangla, with numbered senses. Examples are in italics.'),
+        ('form of', 'The basic word that this word belongs to, or may belong to, with its meaning.'),
+        ('উৎস', 'The language the word comes from and how it is formed.'),
+        ('বাগধারা ও প্রয়োগ', 'Idioms and phrases with the word.'),
+        ('সম্পর্কিত শব্দ', 'Other words from the same root.')]),
     'bn-bn': ('অভিধান দেখার নিয়ম', 'শৈল', ' /śaila/', [
         ('/śaila/', 'রোমান হরফে শব্দটির বানান।'),
         ('১, ২, ৩', 'আলাদা আলাদা অর্থ। বন্ধনীর ভেতরে বাঁকা হরফে প্রয়োগের উদাহরণ।'),
@@ -495,15 +560,20 @@ SOURCES = {
              'FORMS); the CMU Pronouncing Dictionary, Copyright 1993-2008 Carnegie Mellon University (pronunciation).',
     'bn-en': 'Aparajeyo, MinhasKamal, Ridmik, Ankur and Wiktionary (equivalents); MuntashirAkon BanglaDictionary '
              '(pronunciation, word type, origin); Princeton WordNet 3.0 (order of the equivalents).',
+    'bn': 'English Wiktionary, by its contributors, CC BY-SA 4.0 (English meanings); Aparajeyo, MinhasKamal, Ridmik and '
+          'Ankur (English equivalents); Princeton WordNet 3.0 (order of the equivalents); BoiBhai{definitions}.',
     'bn-bn': 'MuntashirAkon BanglaDictionary, BoiBhai.',
 }
 
 
-def front_matter(direction, title):
+def front_matter(direction, title, has_definitions=True):
     """A page that explains the parts of an entry and credits the sources."""
     heading, word, headline, parts = GUIDES[direction]
     rows = ''.join(paragraph(f'<b>{escape(name)}</b> {escape(text)}', 'label') for name, text in parts)
     sources = SOURCES[direction]
+    if direction == 'bn':
+        sources = sources.format(definitions=' and MuntashirAkon BanglaDictionary (Bangla definitions)' if has_definitions
+                                 else ' (Bangla definitions)')
     if direction == 'bn-en' and os.path.exists(os.path.join(ROOT, 'Wiktionary', 'bengali_wiktionary.jsonl')):
         sources += ' English Wiktionary, by its contributors, CC BY-SA 4.0 (meanings and examples).'
     notice = '' if direction == 'bn-bn' else paragraph(f'<small>{escape(WORDNET_NOTICE)}</small>', 'label')

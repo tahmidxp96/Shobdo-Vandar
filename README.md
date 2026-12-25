@@ -92,7 +92,9 @@ python3 kindle_dictionary_builder.py
 
 | Command | What it does |
 | :--- | :--- |
-| `python3 kindle_dictionary_builder.py` | Builds all three dictionaries from the source data |
+| `python3 kindle_dictionary_builder.py` | Builds both dictionaries, English–Bangla and Bangla, from the source data |
+| `python3 kindle_dictionary_builder.py --separate` | Also builds Bangla–English and Bangla–Bangla as separate dictionaries |
+| `python3 kindle_dictionary_builder.py --without MuntashirAkon` | Leaves one source out of every dictionary |
 | `python3 kindle_dictionary_builder.py -c` | Compiles again without reading the source data |
 | `python3 kindle_dictionary_builder.py -p "হিতৈষী"` | Previews one entry in the terminal |
 | `python3 check_dictionaries.py` | Checks that common inflected words open the right entry in the finished files |
@@ -136,13 +138,13 @@ The project is also a worked example for anyone making a Kindle dictionary in an
 - **Lookup page:** `entry_layout.py` puts the meaning first, then whatever the sources have of pronunciation, word type, examples, similar words, origin and phrases. Its limits keep entries short.
 - **Package settings:** how the `.opf` file declares the two languages and the lookup index.
 - **Large word lists:** how entries are merged in SQLite and split into files of 1,000 so that the compiler copes.
-- **Releases:** pushing a version tag such as `v1.6.1` makes GitHub Actions build the files, run the lookup check and attach them to the release. A failed lookup stops it.
+- **Releases:** merging a new version number in `version.json` makes GitHub Actions build the files, run the lookup check and publish the release with them. A failed lookup stops it.
 
 <p align="center"><img src="docs/assets/border.png" alt="" width="100%"></p>
 
 ## Where the words come from
 
-The three dictionaries hold 197,053 entries, merged from these sources.
+The two dictionaries hold 182,441 entries, merged from these sources.
 
 <details>
 <summary><b>Sources, record counts and licences</b></summary>

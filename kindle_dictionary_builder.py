@@ -20,6 +20,7 @@ import shutil
 import unicodedata
 from xml.sax.saxutils import escape as xml_escape
 
+import bangla_merge
 import entry_layout
 
 DB_NAME = 'lexicon.db'
@@ -741,15 +742,15 @@ def init_database(db_name=DB_NAME):
     log_success("Database schemas and indices verified successfully!")
 
 
-def populate_staging(db_name=DB_NAME):
-    """Reads actual dictionary files from MinhasKamal, Ridmik, and Aparajeyo, and ingests them into staging."""
+def populate_staging(db_name=DB_NAME, without=()):
+    """Reads the source dictionary files and ingests them into staging, except the sources named in without."""
     conn = sqlite3.connect(db_name)
     try:
-        _populate_staging_impl(conn)
+        _populate_staging_impl(conn, without)
     finally:
         conn.close()
 
-def _populate_staging_impl(conn):
+def _populate_staging_impl(conn, without=()):
     cursor = conn.cursor()
     
     # Clear previous run
@@ -1070,7 +1071,7 @@ def _populate_staging_impl(conn):
     # Sources spell ড়, ঢ় and য় differently. One spelling puts their senses for a word in one entry.
     all_records = [
         r[:2] + (BanglaNormalizer.repair_headword(r[2]),) + r[3:] if r[3] == 'bn-en' else r
-        for r in all_records
+        for r in all_records if r[0] not in without
     ]
     if all_records:
         log_info(f"Inserting {len(all_records):,} raw records into source_ingestion table...")
@@ -1436,6 +1437,12 @@ class KindleDictionaryCompiler:
             self.output_lang = 'bn'
             self.index_name = 'bangla'
             self.title = f"Shobdo Vandar Bangla-to-Bangla Dictionary v{self.version}"
+        elif direction == 'bn':
+            # Bangla-English and Bangla-Bangla in one file, see bangla_merge.py
+            self.input_lang = 'bn'
+            self.output_lang = 'en'
+            self.index_name = 'bangla'
+            self.title = f"Shobdo Vandar Bangla Dictionary v{self.version}"
             
         self.layout = entry_layout.EntryLayout(direction, db_name)
         os.makedirs(self.output_dir, exist_ok=True)
@@ -1481,14 +1488,22 @@ class KindleDictionaryCompiler:
         """Fetches master data and writes sharded XHTML files in build directory."""
         conn = sqlite3.connect(self.db_name)
         try:
-            cursor = conn.cursor()
-            cursor.execute("""
-                SELECT lemma, pos, senses_json, inflections_json 
-                FROM master_lexicon 
-                WHERE lookup_direction = ?
-                ORDER BY LOWER(lemma) ASC
-            """, (self.direction,))
-            rows = cursor.fetchall()
+            if self.direction == 'bn':
+                rows = bangla_merge.merged_rows(
+                    conn, spelling_key=entry_layout.fix_spelling, definition_pos=extract_bangla_pos,
+                    inflect=BanglaMorphologyEngine.generate_inflections, verb_forms=common_verb_forms())
+                # The word type names the group of forms. One name for all lets words share their lists.
+                rows = [(lemma, 'unk', senses, inflections) for lemma, senses, inflections in rows]
+            else:
+                cursor = conn.cursor()
+                cursor.execute("""
+                    SELECT lemma, pos, senses_json, inflections_json 
+                    FROM master_lexicon 
+                    WHERE lookup_direction = ?
+                    ORDER BY LOWER(lemma) ASC
+                """, (self.direction,))
+                rows = [(lemma, pos, json.loads(senses_json), json.loads(inflections_json) if inflections_json else [])
+                        for lemma, pos, senses_json, inflections_json in cursor]
         finally:
             conn.close()
         
@@ -1524,9 +1539,7 @@ class KindleDictionaryCompiler:
 """)
                 
                 # Write Entries
-                for lemma, pos, senses_json, inflections_json in chunk:
-                    senses = json.loads(senses_json)
-                    inflections = json.loads(inflections_json) if inflections_json else []
+                for lemma, pos, senses, inflections in chunk:
                     entry_xhtml = self.render_entry_xhtml(lemma, pos, senses, inflections)
                     f.write(entry_xhtml)
                     
@@ -1559,7 +1572,7 @@ class KindleDictionaryCompiler:
         opf_path = os.path.join(self.output_dir, 'dict.opf')
         
         with open(os.path.join(self.output_dir, 'guide.html'), 'w', encoding='utf-8') as f:
-            f.write(entry_layout.front_matter(self.direction, self.title))
+            f.write(entry_layout.front_matter(self.direction, self.title, bool(self.layout.definitions)))
         manifest_items = '    <item id="guide" href="guide.html" media-type="application/xhtml+xml"/>\n'
         spine_items = '    <itemref idref="guide"/>\n'
         
@@ -1575,7 +1588,7 @@ class KindleDictionaryCompiler:
             spine_items += f'    <itemref idref="content_{idx}"/>\n'
             
         rights = ""
-        if self.direction == 'bn-en':
+        if self.direction in ('bn-en', 'bn'):
             rights = ("\n    <dc:rights>Includes entries from English Wiktionary (en.wiktionary.org), by its contributors, "
                       "adapted under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)</dc:rights>")
 
@@ -1930,6 +1943,8 @@ def main():
     parser.add_argument('-c', '--compile-only', action='store_true', help="Skip database ingestion and only compile XHTML/OPF files from existing database.")
     parser.add_argument('-p', '--preview', type=str, metavar="WORD", help="Query a word and display a beautiful terminal preview of its Kindle layout.")
     parser.add_argument('--cleanup', action='store_true', help="Drop staging tables and vacuum database post-build to reduce disk footprint.")
+    parser.add_argument('--separate', action='store_true', help="Also build Bangla-to-English (bn-en) and Bangla-to-Bangla (bn-bn) as separate dictionaries.")
+    parser.add_argument('--without', action='append', default=[], metavar="SOURCE", help="Leave a source out of every dictionary, such as MuntashirAkon. Rebuilds the database.")
     args = parser.parse_args()
     
     # 1. Preview Mode: Immediately run preview and exit
@@ -1941,7 +1956,7 @@ def main():
     db_exists = os.path.exists(DB_NAME)
     
     # Determine pipeline actions
-    needs_ingestion = args.rebuild or not db_exists
+    needs_ingestion = args.rebuild or bool(args.without) or not db_exists
     needs_compilation = not args.preview
     
     if args.compile_only:
@@ -1957,7 +1972,7 @@ def main():
         
         log_step(2, "Staging Ingestion from Raw Sources")
         start = time.time()
-        populate_staging()
+        populate_staging(without=args.without)
         log_info(f"Staging Ingestion completed in {time.time() - start:.2f} seconds.")
         
         log_step(3, "Master Lexicon Merging & Consolidation")
@@ -1968,52 +1983,28 @@ def main():
         log_step(4, "Compiling Kindle XHTML Shards & OPF Configs")
         start = time.time()
         
-        # 1. Compile English to Bangla Dictionary
-        en_bn_compiler = KindleDictionaryCompiler(
-            output_dir=os.path.join(BUILD_DIR, 'en-bn'),
-            direction='en-bn',
-            db_name=DB_NAME,
-            entries_per_shard=1000
-        )
-        en_bn_compiler.compile_all()
+        # The Bangla dictionary holds the Bangla-English and Bangla-Bangla entries. --separate also builds each alone.
+        names = {'en-bn': 'English-to-Bangla', 'bn': 'Bangla'}
+        if args.separate:
+            names.update({'bn-en': 'Bangla-to-English', 'bn-bn': 'Bangla-to-Bangla'})
+        for direction in names:
+            KindleDictionaryCompiler(
+                output_dir=os.path.join(BUILD_DIR, direction),
+                direction=direction,
+                db_name=DB_NAME,
+                entries_per_shard=1000
+            ).compile_all()
+            print("\n" + "="*80 + "\n")
         
-        print("\n" + "="*80 + "\n")
-        
-        # 2. Compile Bangla to English Dictionary
-        bn_en_compiler = KindleDictionaryCompiler(
-            output_dir=os.path.join(BUILD_DIR, 'bn-en'),
-            direction='bn-en',
-            db_name=DB_NAME,
-            entries_per_shard=1000
-        )
-        bn_en_compiler.compile_all()
-        
-        print("\n" + "="*80 + "\n")
-        
-        # 3. Compile Bangla to Bangla Dictionary
-        bn_bn_compiler = KindleDictionaryCompiler(
-            output_dir=os.path.join(BUILD_DIR, 'bn-bn'),
-            direction='bn-bn',
-            db_name=DB_NAME,
-            entries_per_shard=1000
-        )
-        bn_bn_compiler.compile_all()
-        
-        # 4. Auto-compile MOBI files if tools are available
+        # Auto-compile MOBI files if tools are available
         log_step(5, "Auto-Compiling MOBI E-Books")
         
         version = get_project_version()
-            
-        en_bn_filename = f"Shobdo_Vandar_en-bn_v{version}.mobi"
-        bn_en_filename = f"Shobdo_Vandar_bn-en_v{version}.mobi"
-        bn_bn_filename = f"Shobdo_Vandar_bn-bn_v{version}.mobi"
-        
-        en_bn_mobi = os.path.join(BUILD_DIR, 'en-bn', en_bn_filename)
-        bn_en_mobi = os.path.join(BUILD_DIR, 'bn-en', bn_en_filename)
-        bn_bn_mobi = os.path.join(BUILD_DIR, 'bn-bn', bn_bn_filename)
+        filenames = {direction: f"Shobdo_Vandar_{direction}_v{version}.mobi" for direction in names}
+        mobi_paths = {direction: os.path.join(BUILD_DIR, direction, filenames[direction]) for direction in names}
         
         # Explicitly delete old MOBI files if they exist to prevent false-positive success reports
-        for path in [en_bn_mobi, bn_en_mobi, bn_bn_mobi]:
+        for path in mobi_paths.values():
             if os.path.exists(path):
                 try:
                     os.remove(path)
@@ -2021,11 +2012,10 @@ def main():
                 except Exception as e:
                     log_warning(f"Could not remove preexisting MOBI file at {path}: {e}")
         
-        en_bn_success = compile_mobi(os.path.join(BUILD_DIR, 'en-bn', 'dict.opf'), en_bn_mobi)
-        print("\n" + "-"*40 + "\n")
-        bn_en_success = compile_mobi(os.path.join(BUILD_DIR, 'bn-en', 'dict.opf'), bn_en_mobi)
-        print("\n" + "-"*40 + "\n")
-        bn_bn_success = compile_mobi(os.path.join(BUILD_DIR, 'bn-bn', 'dict.opf'), bn_bn_mobi)
+        compiled = {}
+        for direction, path in mobi_paths.items():
+            compiled[direction] = compile_mobi(os.path.join(BUILD_DIR, direction, 'dict.opf'), path)
+            print("\n" + "-"*40 + "\n")
         
         log_success(f"Entire compilation completed in {time.time() - start:.2f} seconds!")
         
@@ -2038,24 +2028,21 @@ def main():
             cleanup_database()
             
         log_success("All pipeline stages completed successfully!")
-        if en_bn_success or bn_en_success or bn_bn_success:
+        if any(compiled.values()):
             print(f"\n{Colors.BOLD}{Colors.GREEN}🎉 SUCCESS! Your MOBI e-books have been compiled directly in:{Colors.END}")
-            if en_bn_success and os.path.exists(en_bn_mobi):
-                print(f"   • English-to-Bangla : {Colors.CYAN}{en_bn_mobi}{Colors.END}")
-            if bn_en_success and os.path.exists(bn_en_mobi):
-                print(f"   • Bangla-to-English : {Colors.CYAN}{bn_en_mobi}{Colors.END}")
-            if bn_bn_success and os.path.exists(bn_bn_mobi):
-                print(f"   • Bangla-to-Bangla  : {Colors.CYAN}{bn_bn_mobi}{Colors.END}")
+            for direction, path in mobi_paths.items():
+                if compiled[direction] and os.path.exists(path):
+                    print(f"   • {names[direction]:<17} : {Colors.CYAN}{path}{Colors.END}")
             print()
         else:
             print(f"\n{Colors.BOLD}{Colors.GREEN}👉 To build MOBI e-books, compile using Kindle Previewer or run:{Colors.END}")
-            print(f"   kindlegen ./build/en-bn/dict.opf -o {en_bn_filename}")
-            print(f"   kindlegen ./build/bn-en/dict.opf -o {bn_en_filename}")
-            print(f"   kindlegen ./build/bn-bn/dict.opf -o {bn_bn_filename}\n")
+            for direction, filename in filenames.items():
+                print(f"   kindlegen ./build/{direction}/dict.opf -o {filename}")
+            print()
             
         # CI/CD failure propagation: Fail building if compiler fails on CI
         if os.environ.get('GITHUB_ACTIONS') == 'true':
-            if not (en_bn_success and bn_en_success and bn_bn_success):
+            if not all(compiled.values()):
                 log_error("MOBI compilation failed for one or more targets in CI environment!")
                 sys.exit(1)
 
