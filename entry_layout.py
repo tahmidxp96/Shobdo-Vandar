@@ -272,7 +272,9 @@ class EntryLayout:
         for suffix, endings in (('ies', ['y']), ('ied', ['y']), ('ing', ['', 'e']), ('ed', ['', 'e']), ('es', ['', 'e']), ('s', [''])):
             if word.endswith(suffix) and len(word) > len(suffix) + 2:
                 stem = word[:-len(suffix)]
-                candidates += [stem + e for e in endings]
+                # states -> state, not stat; hoping -> hope, not hop; but walked -> walk
+                silent_e = suffix == 'es' or re.search(r'(?:^|[^aeiou])[aeiou][^aeiouwxy]$', stem)
+                candidates += [stem + e for e in (reversed(endings) if silent_e else endings)]
                 if suffix in ('ing', 'ed') and stem[-1] == stem[-2]:
                     candidates.append(stem[:-1])
         for base in filter(None, candidates):

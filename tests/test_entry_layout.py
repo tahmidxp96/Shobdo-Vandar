@@ -40,7 +40,7 @@ class TestEnglishBangla(LayoutCase):
         self.assertIn('<small>opposite:</small> unhappy', body)
 
     def test_inflected_headword_names_its_base(self):
-        for word, base in (('walked', 'walk'), ('mice', 'mouse'), ('stopping', 'stop'), ('cities', 'city')):
+        for word, base in (('walked', 'walk'), ('mice', 'mouse'), ('shipped', 'ship'), ('cities', 'city'), ('recited', 'recite'), ('notates', 'notate')):
             self.assertEqual(self.layout.base_form(word), base)
         self.assertIsNone(self.layout.base_form('happiness'))
 

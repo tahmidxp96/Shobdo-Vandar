@@ -199,6 +199,20 @@ Below are the step-by-step instructions for setting up the toolchain on your pre
 
 ---
 
+## 🔎 What a Lookup Page Shows
+
+The meaning always comes first, so it is readable in the small pop-up without scrolling. The rest follows below it.
+
+| Dictionary | Parts of an entry |
+| --- | --- |
+| English–Bangla | pronunciation, word type, Bangla meanings, irregular forms, English senses with examples, similar words, opposites, and the basic word for plurals and past tenses |
+| Bangla–English | pronunciation in Latin letters, word type, English equivalents with the most common first, origin |
+| Bangla–Bangla | pronunciation in Latin letters, other forms, word type, numbered senses with examples, origin, phrases, related words |
+
+A part is left out when the sources have nothing for that word. The layout is in `entry_layout.py`. Its limits (`MAX_PHRASES` and others) keep entries short so that they open quickly.
+
+---
+
 ## 📊 Lexicon Architecture & Coverage
 
 The builder compiles custom dictionaries by normalising data across multiple staging references:
