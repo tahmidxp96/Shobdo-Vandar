@@ -90,9 +90,9 @@ This diagram illustrates how raw source lexicons are ingested, consolidated, for
   │                       ▼                        │
   │  ┌──────────────────────────────────────────┐  │     ┌─────────────────────┐
   │  │        High-Fidelity .MOBI Outputs       │──┼────>│   GitHub Releases   │
-  │  │  - Shobdo_Vandar_en-bn_v1.5.2.mobi       │  │     │   (Automated CI)    │
-  │  │  - Shobdo_Vandar_bn-en_v1.5.2.mobi       │  │     └─────────────────────┘
-  │  │  - Shobdo_Vandar_bn-bn_v1.5.2.mobi       │  │
+  │  │  - Shobdo_Vandar_en-bn_v1.6.1.mobi       │  │     │   (Automated CI)    │
+  │  │  - Shobdo_Vandar_bn-en_v1.6.1.mobi       │  │     └─────────────────────┘
+  │  │  - Shobdo_Vandar_bn-bn_v1.6.1.mobi       │  │
   │  └──────────────────────────────────────────┘  │
   └────────────────────────────────────────────────┘
 ```
@@ -117,9 +117,9 @@ You do not need to build these files manually. The compilation pipeline runs aut
 
 1. Navigate to the **[Releases](https://github.com/tahmidxp96/Shobdo-Vandar/releases)** page.
 2. Download the dictionary binary you need from the assets section:
-   * **`Shobdo_Vandar_en-bn_v1.5.2.mobi`** (English-to-Bangla: **94,348 entries**, ~10.4 MB)
-   * **`Shobdo_Vandar_bn-en_v1.5.2.mobi`** (Bangla-to-English: **50,928 entries**, ~6.4 MB)
-   * **`Shobdo_Vandar_bn-bn_v1.5.2.mobi`** (Bangla-to-Bangla: **46,552 entries**, ~9.2 MB)
+   * **`Shobdo_Vandar_en-bn_v1.6.1.mobi`** (English-to-Bangla: **93,960 entries**, ~10.4 MB)
+   * **`Shobdo_Vandar_bn-en_v1.6.1.mobi`** (Bangla-to-English: **50,928 entries**, ~6.4 MB)
+   * **`Shobdo_Vandar_bn-bn_v1.6.1.mobi`** (Bangla-to-Bangla: **46,552 entries**, ~9.2 MB)
 
 ---
 
@@ -134,9 +134,9 @@ To load the compiled dictionaries onto any physical Kindle (including Kindle Pap
    Kindle/
    └── documents/
        └── dictionaries/
-            ├── Shobdo_Vandar_en-bn_v1.5.2.mobi
-            ├── Shobdo_Vandar_bn-en_v1.5.2.mobi
-            └── Shobdo_Vandar_bn-bn_v1.5.2.mobi
+            ├── Shobdo_Vandar_en-bn_v1.6.1.mobi
+            ├── Shobdo_Vandar_bn-en_v1.6.1.mobi
+            └── Shobdo_Vandar_bn-bn_v1.6.1.mobi
    ```
 4. **Safely eject** the Kindle from your computer.
 5. **Activate the Dictionaries:**
@@ -220,6 +220,12 @@ Below are the step-by-step instructions for setting up the toolchain on your pre
    python3 kindle_dictionary_builder.py -p "হিতৈষী"
    ```
 
+5. **Check the Compiled Dictionaries**:
+   Confirm that inflected words can be looked up in the finished `.mobi` files. Every pull request runs the same check.
+   ```bash
+   python3 check_dictionaries.py
+   ```
+
 ---
 
 ## 📊 Lexicon Architecture & Coverage
@@ -238,10 +244,10 @@ The builder compiles custom dictionaries by normalising data across multiple sta
 | **MuntashirAkon** | 46,551 | Bangla ➔ Bangla | Comprehensive HTML definitions, POS, and Sanskrit etymology | [MuntashirAkon/BanglaDictionary](https://github.com/MuntashirAkon/BanglaDictionary) | GPL License |
 
 ### Consolidated Output Statistics:
-* **English-to-Bangla (`en-bn`)**: `94,348` unique entries
+* **English-to-Bangla (`en-bn`)**: `93,960` unique entries
 * **Bangla-to-English (`bn-en`)**: `50,928` unique entries
 * **Bangla-to-Bangla (`bn-bn`)**: `46,552` unique entries
-* **Total Combined Database**: **`191,828`** deduplicated, high-fidelity words
+* **Total Combined Database**: **`191,440`** deduplicated, high-fidelity words
 
 ---
 
@@ -249,11 +255,12 @@ The builder compiles custom dictionaries by normalising data across multiple sta
 
 This repository utilizes GitHub Actions (`.github/workflows/release.yml`) for continuous deployment. 
 
-Whenever a release version tag (e.g., `v1.5.2`) is pushed to the repository:
+Whenever a release version tag (e.g., `v1.6.1`) is pushed to the repository:
 1. A fresh macOS environment is provisioned on GitHub runners.
 2. The latest **Kindle Previewer 3** package is dynamically fetched and installed.
 3. The `kindle_dictionary_builder.py` script initializes the ingestion pipeline, performs standardizations, and runs the MOBI compilation for all three targets.
-4. The workflow bundles the completed `.mobi` binaries and publishes them directly to your repository's Releases page.
+4. `check_dictionaries.py` opens the compiled files and confirms that common inflected words (such as ভাতের and "walked") reach their headword. The release stops if any lookup fails.
+5. The workflow bundles the completed `.mobi` binaries and publishes them directly to your repository's Releases page.
 
 ---
 

@@ -97,6 +97,25 @@ def xml_escape_attr(text):
 
 class BanglaNormalizer:
     @staticmethod
+    def compose_nuqta(text):
+        """Joins a base letter and a nuqta into the single code point (NFC leaves them split)."""
+        text = text.replace('\u09a1\u09bc', '\u09dc') # ড + ় -> ড়
+        text = text.replace('\u09b0\u09bc', '\u09dc') # র + ় -> ড় (common mistyping)
+        text = text.replace('\u09a2\u09bc', '\u09dd') # ঢ + ় -> ঢ়
+        return text.replace('\u09af\u09bc', '\u09df') # য + ় -> য়
+
+    @staticmethod
+    def repair_headword(text):
+        """
+        Gives a headword the spelling that books use, so that a tap can match it.
+
+        Some sources carry errors from an old font conversion: স্হান for স্থান, অকস্মাত্ for অকস্মাৎ.
+        ড়, ঢ় and য় become the single code points that Bangla keyboards type.
+        """
+        text = BanglaNormalizer.compose_nuqta(text).replace('স্হ', 'স্থ')
+        return re.sub(r'ত্(?=[পকসফখ]|[^\u0981-\u09e3\u200c\u200d]|$)', 'ৎ', text)
+
+    @staticmethod
     def normalize(text):
         """Normalizes raw Bangla text by standardizing Unicode characters, stripping punctuation and cleaning variants."""
         if not text:
@@ -176,7 +195,98 @@ class EnglishMorphologyEngine:
         'hurt': ['hurts', 'hurting'],
         'cost': ['costs', 'costing'],
         'shut': ['shuts', 'shutting'],
-        'read': ['reads', 'read', 'reading']
+        'read': ['reads', 'reading'],
+        'be': ['am', 'is', 'are', 'was', 'were', 'been', 'being'],
+        'arise': ['arises', 'arose', 'arisen', 'arising'],
+        'awake': ['awakes', 'awoke', 'awoken', 'awaking'],
+        'bear': ['bears', 'bore', 'borne', 'bearing'],
+        'beat': ['beats', 'beaten', 'beating'],
+        'become': ['becomes', 'became', 'becoming'],
+        'begin': ['begins', 'began', 'begun', 'beginning'],
+        'bend': ['bends', 'bent', 'bending'],
+        'bind': ['binds', 'bound', 'binding'],
+        'bite': ['bites', 'bit', 'bitten', 'biting'],
+        'bleed': ['bleeds', 'bled', 'bleeding'],
+        'blow': ['blows', 'blew', 'blown', 'blowing'],
+        'break': ['breaks', 'broke', 'broken', 'breaking'],
+        'breed': ['breeds', 'bred', 'breeding'],
+        'burst': ['bursts', 'bursting'],
+        'cast': ['casts', 'casting'],
+        'choose': ['chooses', 'chose', 'chosen', 'choosing'],
+        'cling': ['clings', 'clung', 'clinging'],
+        'creep': ['creeps', 'crept', 'creeping'],
+        'deal': ['deals', 'dealt', 'dealing'],
+        'dig': ['digs', 'dug', 'digging'],
+        'draw': ['draws', 'drew', 'drawn', 'drawing'],
+        'drink': ['drinks', 'drank', 'drunk', 'drinking'],
+        'drive': ['drives', 'drove', 'driven', 'driving'],
+        'eat': ['eats', 'ate', 'eaten', 'eating'],
+        'fall': ['falls', 'fell', 'fallen', 'falling'],
+        'feed': ['feeds', 'fed', 'feeding'],
+        'feel': ['feels', 'felt', 'feeling'],
+        'fight': ['fights', 'fought', 'fighting'],
+        'flee': ['flees', 'fled', 'fleeing'],
+        'fling': ['flings', 'flung', 'flinging'],
+        'fly': ['flies', 'flew', 'flown', 'flying'],
+        'forbid': ['forbids', 'forbade', 'forbidden', 'forbidding'],
+        'forget': ['forgets', 'forgot', 'forgotten', 'forgetting'],
+        'forgive': ['forgives', 'forgave', 'forgiven', 'forgiving'],
+        'freeze': ['freezes', 'froze', 'frozen', 'freezing'],
+        'grind': ['grinds', 'ground', 'grinding'],
+        'grow': ['grows', 'grew', 'grown', 'growing'],
+        'hang': ['hangs', 'hung', 'hanged', 'hanging'],
+        'hear': ['hears', 'heard', 'hearing'],
+        'hide': ['hides', 'hid', 'hidden', 'hiding'],
+        'hold': ['holds', 'held', 'holding'],
+        'keep': ['keeps', 'kept', 'keeping'],
+        'kneel': ['kneels', 'knelt', 'kneeled', 'kneeling'],
+        'lay': ['lays', 'laid', 'laying'],
+        'lead': ['leads', 'led', 'leading'],
+        'leave': ['leaves', 'left', 'leaving'],
+        'lie': ['lies', 'lay', 'lain', 'lied', 'lying'],
+        'light': ['lights', 'lit', 'lighted', 'lighting'],
+        'mean': ['means', 'meant', 'meaning'],
+        'meet': ['meets', 'met', 'meeting'],
+        'overcome': ['overcomes', 'overcame', 'overcoming'],
+        'pay': ['pays', 'paid', 'paying'],
+        'quit': ['quits', 'quitting'],
+        'ride': ['rides', 'rode', 'ridden', 'riding'],
+        'ring': ['rings', 'rang', 'rung', 'ringing'],
+        'rise': ['rises', 'rose', 'risen', 'rising'],
+        'seek': ['seeks', 'sought', 'seeking'],
+        'sell': ['sells', 'sold', 'selling'],
+        'shake': ['shakes', 'shook', 'shaken', 'shaking'],
+        'shine': ['shines', 'shone', 'shined', 'shining'],
+        'shoot': ['shoots', 'shot', 'shooting'],
+        'show': ['shows', 'showed', 'shown', 'showing'],
+        'shrink': ['shrinks', 'shrank', 'shrunk', 'shrinking'],
+        'sing': ['sings', 'sang', 'sung', 'singing'],
+        'sink': ['sinks', 'sank', 'sunk', 'sinking'],
+        'sit': ['sits', 'sat', 'sitting'],
+        'sleep': ['sleeps', 'slept', 'sleeping'],
+        'slide': ['slides', 'slid', 'sliding'],
+        'split': ['splits', 'splitting'],
+        'spread': ['spreads', 'spreading'],
+        'spring': ['springs', 'sprang', 'sprung', 'springing'],
+        'stand': ['stands', 'stood', 'standing'],
+        'steal': ['steals', 'stole', 'stolen', 'stealing'],
+        'stick': ['sticks', 'stuck', 'sticking'],
+        'sting': ['stings', 'stung', 'stinging'],
+        'strike': ['strikes', 'struck', 'stricken', 'striking'],
+        'swear': ['swears', 'swore', 'sworn', 'swearing'],
+        'sweep': ['sweeps', 'swept', 'sweeping'],
+        'swim': ['swims', 'swam', 'swum', 'swimming'],
+        'swing': ['swings', 'swung', 'swinging'],
+        'tear': ['tears', 'tore', 'torn', 'tearing'],
+        'throw': ['throws', 'threw', 'thrown', 'throwing'],
+        'understand': ['understands', 'understood', 'understanding'],
+        'wake': ['wakes', 'woke', 'woken', 'waking'],
+        'wear': ['wears', 'wore', 'worn', 'wearing'],
+        'weave': ['weaves', 'wove', 'woven', 'weaving'],
+        'weep': ['weeps', 'wept', 'weeping'],
+        'win': ['wins', 'won', 'winning'],
+        'wind': ['winds', 'wound', 'winding'],
+        'withdraw': ['withdraws', 'withdrew', 'withdrawn', 'withdrawing']
     }
     
     IRREGULAR_NOUNS = {
@@ -190,7 +300,15 @@ class EnglishMorphologyEngine:
         'person': ['people'],
         'ox': ['oxen'],
         'louse': ['lice'],
-        'die': ['dice'],
+        'die': ['dies', 'dice'],
+        'self': ['selves'],
+        'scarf': ['scarves', 'scarfs'],
+        'hoof': ['hooves', 'hoofs'],
+        'wharf': ['wharves', 'wharfs'],
+        'potato': ['potatoes'],
+        'tomato': ['tomatoes'],
+        'hero': ['heroes'],
+        'echo': ['echoes'],
         'focus': ['focuses', 'foci'],
         'nucleus': ['nucleuses', 'nuclei'],
         'radius': ['radiuses', 'radii'],
@@ -223,6 +341,18 @@ class EnglishMorphologyEngine:
         """Generates inflected forms for a base lemma based on its Part of Speech (POS)."""
         lemma = lemma.strip().lower()
         forms = set()
+        if not re.fullmatch(r'[a-z]{2,}', lemma):
+            return []
+
+        if pos in [None, '', 'unk']:
+            # Most sources carry no POS. Index both noun and verb forms, except for words that
+            # already look inflected or that end in a suffix which never takes them.
+            if len(lemma) < 3 and lemma not in cls.IRREGULAR_VERBS:
+                return []
+            if lemma not in cls.IRREGULAR_VERBS and lemma not in cls.IRREGULAR_NOUNS and re.search(
+                    r'(?:s|ed|ing|ly|ous|ful|less|able|ible|est)$', lemma) and not lemma.endswith('ss'):
+                return []
+            return sorted(set(cls.generate_inflections(lemma, 'noun')) | set(cls.generate_inflections(lemma, 'verb')))
         
         # POS-specific rules
         if pos in ['verb', 'v']:
@@ -233,23 +363,32 @@ class EnglishMorphologyEngine:
             # 3rd Person Present Singular (-s / -es)
             if lemma.endswith(('sh', 'ch', 's', 'x', 'z', 'o')):
                 forms.add(lemma + 'es')
-            elif lemma.endswith('y') and not lemma[-2] in 'aeiou':
+            elif lemma.endswith('y') and lemma[-2] not in 'aeiou':
                 forms.add(lemma[:-1] + 'ies')
             else:
                 forms.add(lemma + 's')
                 
+            # A final consonant after a single vowel doubles: stop -> stopping, stopped.
+            # In longer words this depends on stress (prefer, visit), so index both spellings.
+            doubles = bool(re.search(r'(?:^|[^aeiou]|qu)[aeiou][^aeiouwxy]$', lemma))
+            one_syllable = len(re.findall(r'[aeiouy]+', lemma)) == 1
+            if doubles:
+                forms.update([lemma + lemma[-1] + 'ing', lemma + lemma[-1] + 'ed'])
+            if doubles and one_syllable:
+                return sorted(forms)
+
             # Gerund / Present Participle (-ing)
-            if lemma.endswith('e') and not lemma.endswith('ee'):
+            if lemma.endswith('ie'):
+                forms.add(lemma[:-2] + 'ying') # e.g. tie -> tying
+            elif lemma.endswith('e') and not lemma.endswith(('ee', 'oe', 'ye')):
                 forms.add(lemma[:-1] + 'ing')
-            elif lemma.endswith('p') and lemma[-2] in 'aeiou' and not lemma[-3] in 'aeiou':
-                forms.add(lemma + 'ping') # e.g. stop -> stopping
             else:
                 forms.add(lemma + 'ing')
                 
             # Past / Past Participle (-ed)
             if lemma.endswith('e'):
                 forms.add(lemma + 'd')
-            elif lemma.endswith('y') and not lemma[-2] in 'aeiou':
+            elif lemma.endswith('y') and lemma[-2] not in 'aeiou':
                 forms.add(lemma[:-1] + 'ied')
             else:
                 forms.add(lemma + 'ed')
@@ -261,19 +400,16 @@ class EnglishMorphologyEngine:
             # Regular plural rules
             if lemma.endswith(('sh', 'ch', 's', 'x', 'z')):
                 forms.add(lemma + 'es')
-            elif lemma.endswith('y') and not lemma[-2] in 'aeiou':
+            elif lemma.endswith('y') and lemma[-2] not in 'aeiou':
                 forms.add(lemma[:-1] + 'ies')
-            elif lemma.endswith('fe'):
-                forms.add(lemma[:-2] + 'ves')
-            elif lemma.endswith('f') and not lemma.endswith('ff'):
-                forms.add(lemma[:-1] + 'ves')
             else:
+                # f -> ves is irregular (belief -> beliefs), so those nouns are listed above
                 forms.add(lemma + 's')
                 
         elif pos in ['adjective', 'adj']:
             # Comparative/Superlative suffixes only for short adjectives (length <= 5)
             if len(lemma) <= 5:
-                if lemma.endswith('y') and not lemma[-2] in 'aeiou':
+                if lemma.endswith('y') and lemma[-2] not in 'aeiou':
                     forms.add(lemma[:-1] + 'ier')
                     forms.add(lemma[:-1] + 'iest')
                 elif lemma.endswith('e'):
@@ -286,65 +422,271 @@ class EnglishMorphologyEngine:
         return list(forms)
 
 
+def _spell_like(lemma, forms):
+    """
+    Returns the forms in a fixed order, with the stem spelled the way the headword spells it.
+
+    ড়, ঢ় and য় can each be typed as one code point or as a base letter plus a nuqta. The part
+    of each form that follows the stem is given in both spellings, because e-books use both.
+
+    The Kindle compiler stores each form as "remove this ending, add that one" and shares equal
+    lists between headwords. A fixed order and an unchanged stem keep that index small, which
+    also keeps lookups fast.
+    """
+    composed_lemma = BanglaNormalizer.compose_nuqta(lemma)
+    spelled_composed = composed_lemma == lemma
+    result = []
+    for form in sorted(forms):
+        shared = len(os.path.commonprefix([composed_lemma, form]))
+        stem, ending = form[:shared], form[shared:]
+        if not spelled_composed:
+            stem = unicodedata.normalize('NFC', stem)  # NFC always splits these three letters
+        result.append(stem + ending)
+        result.append(stem + unicodedata.normalize('NFC', ending))
+    result = [form for form in dict.fromkeys(result) if form != lemma]
+    # Kindle selects the sentence-ending দাঁড়ি together with the word, so ভাত। must match as well
+    return result + [form + '।' for form in [lemma] + result]
+
+
 class BanglaMorphologyEngine:
-    NOUN_SUFFIXES = ['টি', 'টা', 'গুলো', 'গুলি', 'দের', 'র', 'এর', 'কে', 'তে', 'এ', 'য়ে']
-    
+    # The literals below use the single code points for ড়, ঢ় and য়. Lemmas are converted to match.
+    VOWEL_SIGNS = 'ািীুূৃেৈোৌ'
+    INDEPENDENT_VOWELS = 'অআইঈউঊঋএঐওঔ'
+    HASANTA = '্'
+
+    # Suffixes that attach unchanged to any nominal
+    COMMON_NOMINAL_SUFFIXES = [
+        'টি', 'টির', 'টিকে', 'টিতে', 'টা', 'টার', 'টাকে', 'টাতে', 'টায়',
+        'গুলো', 'গুলোর', 'গুলোকে', 'গুলোতে', 'গুলি', 'গুলির', 'গুলিকে', 'গুলিতে',
+        'কে', 'ও', 'ই'
+    ]
+
+    PERFECT_ENDINGS = ['', 'ছি', 'ছ', 'ছো', 'ছিস', 'ছে', 'ছেন', 'ছিলাম', 'ছিলে', 'ছিলি', 'ছিল', 'ছিলো', 'ছিলেন']
+    PROGRESSIVE_ENDINGS = PERFECT_ENDINGS[1:]
+    PAST_ENDINGS = ['লাম', 'লে', 'লি', 'ল', 'লো', 'লেন']
+    HABITUAL_ENDINGS = ['তাম', 'তে', 'তিস', 'ত', 'তো', 'তেন']
+    FUTURE_ENDINGS = ['ব', 'বো', 'বে', 'বি', 'বেন']
+    LITERARY_ENDINGS = [
+        'য়া', 'য়াছি', 'য়াছ', 'য়াছে', 'য়াছেন', 'য়াছিল', 'য়াছিলাম', 'য়াছিলেন',
+        'তেছি', 'তেছ', 'তেছে', 'তেছেন', 'তেছিল', 'তেছিলাম', 'তেছিলেন',
+        'ল', 'লাম', 'লে', 'লেন', 'ত', 'তাম', 'তে', 'তেন', 'ব', 'বে', 'বেন', 'বার'
+    ]
+
+    # Verbs in এ whose stem vowel rises to ই (লেখা -> লিখি). Others keep it (দেখা -> দেখি).
+    RAISING_E_VERBS = {
+        'লেখা', 'কেনা', 'চেনা', 'শেখা', 'ফেরা', 'জেতা', 'ঘেরা', 'ভেজা', 'মেশা', 'পেষা',
+        'টেপা', 'নেভা', 'ছেঁড়া', 'চেরা', 'গেলা', 'মেলা', 'মেটা', 'ভেড়া', 'বেঁধা', 'ছেটা'
+    }
+
     @classmethod
     def generate_inflections(cls, lemma, pos=None):
-        """Generates common Bangla inflections (nominal suffixes or verbal tenses) based on POS."""
-        lemma = lemma.strip()
-        forms = set()
-        if len(lemma) < 2:
+        """Generates the inflected surface forms of a single-word Bangla lemma."""
+        headword = lemma.strip()
+        lemma = BanglaNormalizer.compose_nuqta(headword)
+        # A tap on a Kindle page selects one word, so phrases have no inflected forms to index
+        if len(lemma) < 2 or not re.fullmatch(r'[\u0980-\u09ff]+', lemma) or not re.search(r'[\u0985-\u09b9\u09ce\u09dc-\u09df]', lemma):
             return []
-            
-        is_verb = False
-        if pos:
-            pos_lower = pos.lower()
-            if any(x in pos_lower for x in ['verb', 'v', 'ক্রিয়া', 'ক্রি.']):
-                is_verb = True
-                
-        if is_verb:
-            # Verbal Conjugation Heuristics
-            if lemma.endswith('ওয়া'):
-                # Verbs like খাওয়া, পাওয়া
-                base = lemma[:-3]
-                forms.add(base + 'ই')
-                forms.add(base + 'স')
-                forms.add(base + 'য়')
-                forms.add(base + 'ন')
-                forms.add(base + 'চ্ছ')
-                forms.add(base + 'চ্ছি')
-                forms.add(base + 'চ্ছে')
-                forms.add(base + 'চ্ছেন')
-                forms.add(base + 'ব')
-                forms.add(base + 'বে')
-                forms.add(base + 'বেন')
-                # Vowel shifted past tenses for standard verbs
-                if base in ['খা', 'পা', 'যা']:
-                    shifted_base = 'খে' if base == 'খা' else ('পে' if base == 'পা' else 'গে')
-                    forms.add(shifted_base + 'লাম')
-                    forms.add(shifted_base + 'লে')
-                    forms.add(shifted_base + 'লেন')
-                    forms.add(shifted_base + 'ত')
-                    forms.add(shifted_base + 'তেন')
-                    forms.add(shifted_base + 'তে')
-            elif lemma.endswith('া'):
-                # Standard verbs like করা, দেখা, বলা
-                base = lemma[:-1]
-                for end in ['ি', 'িস', 'ে', 'েন', 'ছ', 'ছি', 'ছে', 'ছেন', 'ব', 'বে', 'বেন', 'লে', 'তে', 'ত', 'ুন', 'লাম', 'লেন', 'তেন']:
-                    forms.add(base + end)
-            else:
-                # Fallback base conjugation
-                base = lemma
-                for end in ['ি', 'িস', 'ে', 'েন', 'ছ', 'ছি', 'ছে', 'ছেন', 'ব', 'বে', 'বেন', 'লে', 'তে', 'ত', 'ুন', 'লাম', 'লেন', 'তেন']:
-                    forms.add(base + end)
+
+        kinds = cls.classify_pos(pos)
+        if not kinds:
+            kinds = {'verb'} if lemma.endswith(('ানো', 'াওয়া', 'েওয়া')) else {'nominal'}
+        forms = set()
+        if 'verb' in kinds:
+            forms |= cls._verb_forms(lemma)
+        if 'nominal' in kinds:
+            forms |= cls._nominal_forms(lemma)
+
+        return _spell_like(headword, forms - {lemma})
+
+    @staticmethod
+    def classify_pos(pos):
+        """Maps English or Bangla part-of-speech labels to a set of 'verb', 'nominal' and 'indeclinable'."""
+        kinds = set()
+        for label in (pos or '').split(','):
+            label = BanglaNormalizer.compose_nuqta(label.strip().lower())
+            if label in ('verb', 'v', 'ক্রিয়া', 'ক্রি.'):
+                kinds.add('verb')
+            elif label in ('adverb', 'adv', 'conjunction', 'interjection', 'অব্যয়', 'অব্য.', 'ক্রি-বিণ.'):
+                kinds.add('indeclinable')
+            elif label in ('noun', 'n', 'adjective', 'adj', 'pronoun', 'বিশেষ্য', 'বিশেষণ', 'সর্বনাম', 'বি.', 'বিণ.', 'সর্ব.'):
+                kinds.add('nominal')
+        return kinds
+
+    @classmethod
+    def _nominal_forms(cls, lemma):
+        forms = {lemma + suffix for suffix in cls.COMMON_NOMINAL_SUFFIXES}
+        last = lemma[-1]
+
+        if last in cls.VOWEL_SIGNS:
+            forms.update(lemma + s for s in ['র', 'রা', 'দের', 'দেরকে', 'তে'])
+            if last in 'াো':
+                forms.add(lemma + 'য়')              # ঢাকা -> ঢাকায়
+            if len(lemma) == 2:
+                forms.update(lemma + s for s in ['য়ের', 'য়েরা', 'য়ে'])  # মা -> মায়ের
+        elif last in cls.INDEPENDENT_VOWELS:
+            forms.update(lemma + s for s in ['র', 'য়ের', 'য়েরা', 'রা', 'দের', 'দেরকে', 'তে', 'য়ে'])
         else:
-            # Nominal/Noun Suffix Heuristics
-            for suffix in cls.NOUN_SUFFIXES:
-                if not lemma.endswith(suffix):
-                    forms.add(lemma + suffix)
-                    
-        return list(forms)
+            # After a consonant the vowel must be a dependent sign: ভাত -> ভাতের, never ভাতএর
+            stems = {lemma}
+            if last == 'ৎ':
+                stems = {lemma[:-1] + 'ত'}            # ভবিষ্যৎ -> ভবিষ্যতের
+            elif last == 'ং':
+                stems = {lemma[:-1] + 'ঙ', lemma + 'য়'}  # রং -> রঙের, রংয়ের
+            elif last == cls.HASANTA:
+                stems = {lemma[:-1]}
+            elif last in 'ঃঁ':
+                stems = {lemma + 'য়'}
+            for stem in stems:
+                forms.update(stem + s for s in ['ের', 'ে', 'েরা', 'েরই', 'েরও', 'েই', 'েও'])
+            forms.update(lemma + s for s in ['দের', 'দেরকে'])
+        return forms
+
+    @classmethod
+    def _join(cls, stem, ending):
+        """Attaches an ই/উ/এ ending as a vowel sign after a consonant or as a letter after a vowel."""
+        if stem[-1] in cls.VOWEL_SIGNS or stem[-1] in cls.INDEPENDENT_VOWELS:
+            return stem + {'ি': 'ই', 'ু': 'উ', 'ে': 'য়ে'}[ending[0]] + ending[1:]
+        return stem + ending
+
+    @classmethod
+    def _tenses(cls, stem, progressive, past=None, future=None):
+        past = past or stem
+        future = future or stem
+        forms = {progressive + e for e in cls.PROGRESSIVE_ENDINGS}
+        forms.update(past + e for e in cls.PAST_ENDINGS + cls.HABITUAL_ENDINGS)
+        forms.update(future + e for e in cls.FUTURE_ENDINGS)
+        return forms
+
+    @classmethod
+    def _verb_forms(cls, lemma):
+        # Verbal noun: করা -> করার, করায়, করাতে; দেখানো -> দেখানোর
+        verbal_noun = {lemma + s for s in ['র', 'য়', 'তে', 'কে', 'ও', 'ই', 'টা', 'টাই', 'টি', 'রও', 'রই']}
+
+        if lemma.endswith('ানো'):
+            forms = cls._causative_forms(lemma[:-2])
+        elif lemma.endswith('ওয়া') and len(lemma) > 3:
+            forms = cls._wa_forms(lemma[:-3])
+        elif lemma.endswith('োয়া') or lemma.endswith('োঁয়া'):
+            forms = cls._o_stem_forms(lemma[:-2])
+        elif lemma.endswith('া') and len(lemma) > 2:
+            forms = cls._consonant_stem_forms(lemma)
+        else:
+            return set()  # already a finite form, such as নন
+        return forms | verbal_noun
+
+    @classmethod
+    def _causative_forms(cls, stem):
+        """দেখানো: stem দেখা, perfect stem দেখি."""
+        perfect = stem[:-1] + 'িয়ে'
+        forms = cls._tenses(stem, stem + 'চ্')
+        forms.update(perfect + e for e in cls.PERFECT_ENDINGS)
+        forms.update(stem + e for e in ['ই', 'ও', 'স', 'য়', 'ন', 'ক', 'বার'])
+        forms.add(stem[:-1] + 'িও')
+        forms.update(stem + 'ই' + e for e in cls.LITERARY_ENDINGS)
+        return forms
+
+    @classmethod
+    def _wa_forms(cls, root):
+        """Vowel-stem verbs: খাওয়া, যাওয়া, হওয়া, দেওয়া."""
+        if root.endswith('ে'):                       # দেওয়া, নেওয়া
+            high, low = root[:-1] + 'ি', root[:-1] + 'া'
+            forms = cls._tenses(high, high + 'চ্', future=root)
+            forms.update(high + e for e in cls.FUTURE_ENDINGS)
+            forms.update(high + 'য়ে' + e for e in cls.PERFECT_ENDINGS)
+            forms.update(high + e for e in ['ই', 'স', 'ন', 'ক', 'ও', 'য়ো'])
+            forms.update(root + e for e in ['য়', 'ন', 'বার'])
+            forms.add(low + 'ও')
+            forms.update(high + e for e in cls.LITERARY_ENDINGS)
+            return forms
+
+        forms = {root + e for e in ['ই', 'ও', 'স', 'য়', 'ন', 'ক', 'বার']}
+        forms.update(root + 'ই' + e for e in cls.LITERARY_ENDINGS)
+
+        if root.endswith('া'):
+            shifted = root[:-1] + 'ে'                 # খা -> খে
+            forms.update(shifted + 'য়ে' + e for e in cls.PERFECT_ENDINGS)
+            if root[-2:] in ('চা', 'গা', 'বা', 'না', 'ছা'):  # চাওয়া -> চাইল, চাইছে
+                forms.update(cls._tenses(root + 'ই', root + 'ই'))
+                forms.update(root + 'চ্' + e for e in cls.PROGRESSIVE_ENDINGS)
+                forms.update(root + e for e in cls.FUTURE_ENDINGS)
+            elif root == 'যা':
+                forms -= {shifted + 'য়ে' + e for e in cls.PERFECT_ENDINGS}
+                forms.update(root + 'চ্' + e for e in cls.PROGRESSIVE_ENDINGS)
+                forms.update(root + e for e in cls.FUTURE_ENDINGS)
+                forms.update('গে' + e for e in cls.PAST_ENDINGS + ['ছি', 'ছ', 'ছো', 'ছে', 'ছেন', 'ছিস', 'ছিল', 'ছিলাম', 'ছিলেন'])
+                forms.update('যে' + e for e in cls.HABITUAL_ENDINGS + ['ও', 'য়ো'])
+                forms.update('গিয়ে' + e for e in cls.PERFECT_ENDINGS)
+            else:
+                forms.update(cls._tenses(shifted, root + 'চ্', future=root))
+                forms.update([shifted + 'ও', shifted + 'য়ো'])
+        else:                                        # হওয়া, কওয়া
+            forms.update(root + 'য়ে' + e for e in cls.PERFECT_ENDINGS)
+            if root == 'হ':
+                forms.update(cls._tenses(root, root + 'চ্'))
+                forms.update(['হোক', 'হউক', 'হোন', 'হয়ো', 'হয়নি', 'হবার'])
+            else:
+                forms.update(cls._tenses(root + 'ই', root + 'ই'))
+                forms.update(root + e for e in cls.FUTURE_ENDINGS)
+        return forms
+
+    @classmethod
+    def _o_stem_forms(cls, root):
+        """শোয়া, ধোয়া, ছোঁয়া: root শো, raised stem শু."""
+        high = root.replace('ো', 'ু')
+        forms = cls._tenses(high, high + 'চ্', future=root)
+        forms.update(high + 'য়ে' + e for e in cls.PERFECT_ENDINGS)
+        forms.update(high + e for e in ['ই', 'স', 'ন', 'ক'])
+        forms.update(root + e for e in ['ও', 'য়', 'ন', 'বার'])
+        return forms
+
+    @classmethod
+    def _consonant_stem_forms(cls, lemma):
+        root = lemma[:-1]                            # করা -> কর
+        high = root                                  # stem before ই/উ endings and in most tenses
+        perfect = root                               # stem of the -এ participle
+
+        # The last vowel of the root decides how it alternates
+        vowel_at = next((i for i in range(len(root) - 1, -1, -1)
+                         if root[i] in cls.VOWEL_SIGNS + cls.INDEPENDENT_VOWELS), None)
+        # Only a vowel directly before the final consonant (or its চন্দ্রবিন্দু) belongs to the last syllable
+        if vowel_at is not None and len(root[vowel_at + 1:].replace('ঁ', '')) <= 1:
+            def shift(to):
+                return root[:vowel_at] + to + root[vowel_at + 1:]
+            vowel = root[vowel_at]
+            if vowel in 'োও':
+                high = perfect = shift({'ো': 'ু', 'ও': 'উ'}[vowel])      # শোনা -> শুনি, ওঠা -> উঠি
+            elif vowel == 'ে' and lemma in cls.RAISING_E_VERBS:
+                high = perfect = shift('ি')                               # লেখা -> লিখি
+            elif vowel in 'াআ':
+                perfect = shift({'া': 'ে', 'আ': 'এ'}[vowel])             # রাখা -> রেখে, আনা -> এনে
+
+        forms = cls._tenses(high, high)
+        forms.update(cls._join(high, e) for e in ['ি', 'িস', 'ুন', 'ুক', 'িও'])
+        forms.update(cls._join(root, e) for e in ['ে', 'েন'])
+        forms.update([root, root + 'ো', root + 'বার'])
+        forms.update(cls._join(perfect, 'ে') + e for e in cls.PERFECT_ENDINGS)
+        forms.update(cls._join(high, 'ি') + e for e in cls.LITERARY_ENDINGS)
+        if lemma == 'আসা':
+            forms.update('এ' + e for e in cls.PAST_ENDINGS)
+        return forms
+
+
+def extract_bangla_pos(definition):
+    """
+    Reads the part-of-speech abbreviations that MuntashirAkon embeds in a definition.
+    Uses the first run of labels plus any run that opens a new sense after '☐'.
+    """
+    text = re.sub(r'<[^>]+>', '', definition)
+    label = r'(?:অস-ক্রি|ক্রি-বিণ|ক্রি\.\s*বিণ|ক্রি|বিণ|বি|অব্য|সর্ব)\.'
+    run = rf'{label}(?:\s*{label})*'
+    first = re.search(rf'(?<![\u0980-\u09ff-]){run}', text)
+    runs = ([first.group()] if first else []) + re.findall(rf'☐\s*({run})', text)
+    found = []
+    for item in (label_text for labels in runs for label_text in re.findall(label, labels)):
+        item = re.sub(r'^ক্রি\.\s*বিণ', 'ক্রি-বিণ', item)
+        if item not in found:
+            found.append(item)
+    return ', '.join(found)
 
 
 def init_database(db_name=DB_NAME):
@@ -725,6 +1067,15 @@ def normalize_meaning(text, direction):
         return text.strip()
 
 
+def _drop_headword_forms(row, english_headwords):
+    """Removes English inflections that are headwords themselves from a master_lexicon row."""
+    lemma, normalized_lemma, direction, pos, senses_json, inflections_json, sources = row
+    if direction == 'en-bn' and inflections_json:
+        forms = [f for f in json.loads(inflections_json) if f not in english_headwords]
+        inflections_json = json.dumps(forms, ensure_ascii=False) if forms else None
+    return (lemma, normalized_lemma, direction, pos, senses_json, inflections_json, sources)
+
+
 def build_master_lexicon(db_name=DB_NAME):
     """Merges raw staging entries, normalizes them, clusters senses, generates inflections, and inserts into master_lexicon."""
     conn = sqlite3.connect(db_name)
@@ -765,7 +1116,23 @@ def _build_master_lexicon_impl(conn):
         except Exception as e:
             log_error(f"Failed to load 'contextual_enrichments.json': {e}")
             
+    # Part of speech for Bangla headwords, shared by both Bangla dictionaries
+    bangla_pos = {}
+    cursor.execute("SELECT headword_raw, sense_text_raw FROM source_ingestion WHERE source_name = 'MuntashirAkon'")
+    for headword, definition in cursor.fetchall():
+        labels = extract_bangla_pos(definition)
+        if labels:
+            key = normalizer.normalize(headword)
+            bangla_pos[key] = f"{bangla_pos[key]}, {labels}" if key in bangla_pos else labels
+
+    # English forms that have their own entry keep it instead of redirecting to the lemma
+    english_headwords = {
+        hw.replace('|', '').strip().lower()
+        for hw, direction, _ in groups if direction == 'en-bn'
+    }
+
     batch = []
+    skipped_empty = 0
     count = 0
     start_time = time.time()
     
@@ -795,6 +1162,8 @@ def _build_master_lexicon_impl(conn):
         ids = sorted(ids, key=lambda idx: SOURCE_PRIORITY.get(ingestion_map[idx][0], 99))
         
         lemma = raw_hw.replace('|', '').strip()
+        if direction in ['bn-en', 'bn-bn']:
+            lemma = BanglaNormalizer.repair_headword(lemma)
         normalized_lemma = normalizer.normalize(lemma) if direction in ['bn-en', 'bn-bn'] else lemma.strip().lower()
         
         senses = []
@@ -902,17 +1271,24 @@ def _build_master_lexicon_impl(conn):
             })
             active_source = source
             
+        # An entry with no definition would shadow the lemma that an inflected form should reach
+        if not senses:
+            skipped_empty += 1
+            english_headwords.discard(lemma.lower())
+            continue
+
         # Determine dominant POS
         dominant_pos = ", ".join(list(pos_list))
         
         # Generate Inflections
-        inflections = []
         if direction == 'en-bn':
+            inflections = set()
             for p in pos_list:
-                inflections.extend(morph_engine.generate_inflections(lemma, p))
-            inflections = list(set(inflections))  # Deduplicate
-        elif direction in ['bn-en', 'bn-bn']:
-            inflections = BanglaMorphologyEngine.generate_inflections(lemma, dominant_pos)
+                inflections.update(morph_engine.generate_inflections(lemma, p))
+            inflections = sorted(inflections)
+        else:
+            inflection_pos = dominant_pos if dominant_pos != 'unk' else bangla_pos.get(normalized_lemma)
+            inflections = BanglaMorphologyEngine.generate_inflections(lemma, inflection_pos)
             
         batch.append((
             lemma,
@@ -928,6 +1304,11 @@ def _build_master_lexicon_impl(conn):
         if count % 20000 == 0:
             log_info(f"Processed {count:,} / {len(groups):,} master entries...")
             
+    if skipped_empty:
+        log_info(f"Skipped {skipped_empty:,} headwords that have no usable definition.")
+
+    batch = [_drop_headword_forms(row, english_headwords) for row in batch]
+
     log_info("Bulk inserting master records into master_lexicon...")
     cursor.executemany("""
         INSERT INTO master_lexicon (lemma, normalized_lemma, lookup_direction, pos, senses_json, inflections_json, source_attributions)
@@ -1055,8 +1436,8 @@ class KindleDictionaryCompiler:
           <idx:short>
             <idx:orth value="{escaped_lemma_attr}">
               <b>{escaped_lemma}</b>{pron_xml}
-            </idx:orth>
-{inflections_xml}            {senses_html}
+{inflections_xml}            </idx:orth>
+            {senses_html}
           </idx:short>
         </idx:entry>
         <hr/>
