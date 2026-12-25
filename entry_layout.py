@@ -9,8 +9,8 @@ An entry is built from up to three kinds of data:
 
 Kindle dictionaries are compiled to the old MOBI format, so the markup sticks to p, b, i, small and
 simple spacing. kindlegen turns left margins into wide block quotes and drops top margins given in em, and a
-Kindle indents p by default, so lines are plain div elements with spacing in px. Links are left out because the pop-up disables them, and every list has a limit so that
-no entry is slow to open.
+Kindle indents p by default, so lines are plain div elements with spacing in px. Links are left out because the pop-up
+disables them, and every list has a limit so that no entry is slow to open.
 """
 import gzip
 import html

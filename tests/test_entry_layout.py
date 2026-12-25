@@ -44,6 +44,9 @@ class TestEnglishBangla(LayoutCase):
             self.assertEqual(self.layout.base_form(word), base)
         self.assertIsNone(self.layout.base_form('happiness'))
 
+    def test_common_noun_beats_famous_name(self):
+        self.assertIn('travels by foot', self.layout.english_entry('walker')['senses'][0][1])
+
     def test_unknown_word_and_missing_meaning(self):
         self.assertEqual(self.render(self.layout, 'zzxq', [meaning('ক & খ')]), ('', '<div><b>ক &amp; খ</b></div>'))
         self.assertIn('IN ENGLISH', self.render(self.layout, 'happy', [])[1])

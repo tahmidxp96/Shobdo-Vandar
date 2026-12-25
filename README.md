@@ -133,6 +133,7 @@ flowchart LR
 The project is also a worked example for anyone making a Kindle dictionary in another language, since Amazon's own documentation is thin:
 
 - **Entry markup:** how `idx:entry`, `idx:orth` and `idx:infl` fit together so that Kindle indexes inflected forms.
+- **Lookup page:** `entry_layout.py` puts the meaning first, then whatever the sources have of pronunciation, word type, examples, similar words, origin and phrases. Its limits keep entries short.
 - **Package settings:** how the `.opf` file declares the two languages and the lookup index.
 - **Large word lists:** how entries are merged in SQLite and split into files of 1,000 so that the compiler copes.
 - **Releases:** pushing a version tag such as `v1.6.1` makes GitHub Actions build the files, run the lookup check and attach them to the release. A failed lookup stops it.
