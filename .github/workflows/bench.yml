@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 kindle_dictionary_builder.py > /dev/null
+      - run: GITHUB_ACTIONS=false python3 kindle_dictionary_builder.py > /dev/null
       - run: |
           mkdir out && mv build/bn build/en-bn out/
           tar czf input.tgz -C out .
