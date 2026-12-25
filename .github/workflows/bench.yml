@@ -13,6 +13,9 @@ jobs:
       - run: GITHUB_ACTIONS=false python3 kindle_dictionary_builder.py > /dev/null
       - run: |
           mkdir out && mv build/bn build/en-bn out/
+          for n in 50 250; do python3 -c "
+          import kindle_dictionary_builder as k
+          k.KindleDictionaryCompiler('out/bn$n', 'bn', entries_per_shard=$n).compile_all()"; done
           tar czf input.tgz -C out .
       - uses: actions/upload-artifact@v4
         with: {name: input, path: input.tgz, compression-level: 0}
@@ -22,11 +25,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-15-intel, set: a}
-          - {os: macos-15-intel, set: b}
-          - {os: macos-15-intel, set: c}
-          - {os: macos-15, set: a}
-          - {os: macos-15, set: b}
+          - {os: macos-15-intel, set: d}
+          - {os: macos-15, set: d}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -52,6 +52,8 @@ jobs:
             echo "RESULT $name $(( $(date +%s) - s ))s exit $? $(python3 .github/bench/digest.py "$dir/$name.mobi")"
           }
           case ${{ matrix.set }} in
+            d) run s50 in/bn50 -dont_append_source
+               run s250 in/bn250 -dont_append_source ;;
             a) run base in/en-bn
                run nosrc in/en-bn -dont_append_source
                run c0 in/en-bn -dont_append_source -c0
