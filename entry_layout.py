@@ -8,7 +8,8 @@ An entry is built from up to three kinds of data:
     here into pronunciation, word type, numbered senses, origin, phrases and related words.
 
 Kindle dictionaries are compiled to the old MOBI format, so the markup sticks to p, b, i, small and
-simple margins. Links are left out because the pop-up disables them, and every list has a limit so that
+simple spacing. kindlegen turns left margins into wide block quotes and drops top margins given in em, and a
+Kindle indents p by default, so lines are plain div elements with spacing in px. Links are left out because the pop-up disables them, and every list has a limit so that
 no entry is slow to open.
 """
 import gzip
@@ -30,9 +31,8 @@ MAX_ALSO = 20            # further phrases that are only named, because they hav
 STYLESHEET = """
 body { font-family: serif; margin: 0; padding: 0; }
 p { margin: 0; text-indent: 0; }
-.sense { margin-left: 1em; }
-.label { margin-top: 0.4em; }
-hr { margin: 0.5em 0; }
+.label { margin-top: 6px; }
+hr { margin: 6px 0; }
 """
 
 LABELS = {
@@ -199,7 +199,7 @@ def markup_sense(text, headword):
 
 
 def paragraph(content, style=None):
-    return f'<p class="{style}">{content}</p>' if style else f'<p>{content}</p>'
+    return f'<div class="{style}">{content}</div>' if style else f'<div>{content}</div>'
 
 
 def label(text):
@@ -327,7 +327,7 @@ class EntryLayout:
             lines.append((f'<b>{escape(", ".join(s["meanings"]))}</b>{context}', extra))
         if len(lines) == 1:
             return paragraph(''.join(lines[0]))
-        return ''.join(paragraph(f'<b>{n}</b> {line}{extra}', 'sense') for n, (line, extra) in enumerate(lines, 1))
+        return ''.join(paragraph(f'<b>{n}</b> {line}{extra}') for n, (line, extra) in enumerate(lines, 1))
 
     def _render_english(self, lemma, senses):
         entry = self.english_entry(lemma)
@@ -354,7 +354,7 @@ class EntryLayout:
                 line += f'<br/><small>similar:</small> {escape(", ".join(synonyms))}'
             if opposites:
                 line += f'<br/><small>opposite:</small> {escape(", ".join(opposites))}'
-            body += paragraph(line, 'sense')
+            body += paragraph(line)
         return self._headline(self._pronunciation(senses) or entry['ipa'], pos), body
 
     def _english_equivalents(self, lemma, senses):
@@ -377,18 +377,32 @@ class EntryLayout:
             ranked = known or listed or list(found)
         return ranked[:MAX_EQUIVALENTS]
 
+    @staticmethod
+    def _glosses(senses):
+        """One line per sense, in the source's order."""
+        body = ''
+        for n, s in enumerate(senses, 1):
+            number = f'<b>{n}</b> ' if len(senses) > 1 else ''
+            example = f'<br/><i>{escape(s["example"].strip())}</i>' if (s.get('example') or '').strip() else ''
+            body += paragraph(f'{number}<b>{escape(", ".join(s["meanings"]))}</b>{example}')
+        return body
+
     def _render_bangla_english(self, lemma, senses):
         equivalents = self._english_equivalents(lemma, [s for s in senses if s.get('source') != 'Hunspell'])
+        wiktionary = [s for s in senses if s.get('source') == 'Wiktionary']
         definition = self.definitions.get(fix_spelling(lemma))
         parsed = parse_bangla_definition(definition, lemma) if definition else None
         pos = self._known_pos(senses)
-        body = paragraph(f'<b>{escape(", ".join(equivalents))}</b>') if equivalents else self._meanings(senses)
+        if wiktionary:
+            body = self._glosses(wiktionary)     # written for a Bangla reader's lookup, so better than a reversed list
+        else:
+            body = paragraph(f'<b>{escape(", ".join(equivalents))}</b>') if equivalents else self._meanings(senses)
         if not parsed:
             return self._headline(self._pronunciation(senses), pos), body
         pos = pos or list(dict.fromkeys(BANGLA_POS[p][1] for block, _ in parsed['blocks'] for p in block))
         if len(parsed['origin']) == 1:
             body += paragraph(label(self.labels['origin']) + escape(format_origin(parsed['origin'][0], english=True)), 'label')
-        return self._headline(parsed['latin'], pos), body
+        return self._headline(self._pronunciation(senses) or parsed['latin'], pos), body
 
     def _render_bangla(self, lemma, senses):
         source = next((s for s in senses if s.get('source') == 'MuntashirAkon'), None)
@@ -410,7 +424,7 @@ class EntryLayout:
             body += paragraph(kind) if kind else ''
             for n, sense in enumerate(block, 1):
                 number = ''.join('০১২৩৪৫৬৭৮৯'[int(d)] for d in str(n))
-                body += paragraph(f'<b>{number}</b> {markup_sense(sense, plain)}', 'sense')
+                body += paragraph(f'<b>{number}</b> {markup_sense(sense, plain)}')
         if parsed['origin']:
             origins = '; '.join(format_origin(o) for o in parsed['origin'])
             body += paragraph(label(self.labels['origin']) + escape(origins), 'label')
@@ -432,10 +446,10 @@ class EntryLayout:
         for words, pos, senses in shown:
             kind = f' <i>{escape(", ".join(BANGLA_POS[p][0] for p in pos))}</i>' if pos else ''
             text = '; '.join(markup_sense(s, headword) for s in senses if s)
-            out += paragraph(f'<b>{escape(words)}</b>{kind} {text}'.replace('<b></b>', '').strip(), 'sense')
+            out += paragraph(f'<b>{escape(words)}</b>{kind} {text}'.replace('<b></b>', '').strip())
         if also:
             named = ', '.join(i[0] for i in also[:MAX_ALSO]) + ('…' if len(also) > MAX_ALSO else '')
-            out += paragraph(label(self.labels['also']) + escape(named), 'sense')
+            out += paragraph(label(self.labels['also']) + escape(named))
         return out
 
 
@@ -481,6 +495,9 @@ def front_matter(direction, title):
     """A page that explains the parts of an entry and credits the sources."""
     heading, word, headline, parts = GUIDES[direction]
     rows = ''.join(paragraph(f'<b>{escape(name)}</b> {escape(text)}', 'label') for name, text in parts)
+    sources = SOURCES[direction]
+    if direction == 'bn-en' and os.path.exists(os.path.join(ROOT, 'Wiktionary', 'bengali_wiktionary.jsonl')):
+        sources += ' English Wiktionary, by its contributors, CC BY-SA 4.0 (meanings and examples).'
     notice = '' if direction == 'bn-bn' else paragraph(f'<small>{escape(WORDNET_NOTICE)}</small>', 'label')
     return f"""<?xml version="1.0" encoding="utf-8"?>
 <!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
@@ -496,7 +513,7 @@ def front_matter(direction, title):
 {rows}
 <hr/>
 <p><b>{escape(title)}</b></p>
-<p>Sources: {escape(SOURCES[direction])}</p>
+<p>Sources: {escape(sources)}</p>
 {notice}
 </body>
 </html>
