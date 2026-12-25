@@ -90,6 +90,7 @@ class TestBanglaDefinitions(LayoutCase):
 
     def test_spelling_repair(self):
         self.assertEqual(fix_spelling('স্হান উত্পন্ন হঠাত্'), 'স্থান উৎপন্ন হঠাৎ')
+        self.assertEqual(fix_spelling('পা\u09af\u09bc'), 'পা\u09df')
         self.assertEqual(fix_spelling('পত্র সত্তা'), 'পত্র সত্তা')
 
 
