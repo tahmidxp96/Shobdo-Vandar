@@ -1,14 +1,59 @@
 name: Build and Release Kindle Dictionaries
 run-name: Build & Release version ${{ github.ref_name }} by @${{ github.actor }}
 
+# Merging a new version number in version.json to main publishes that version. Pushing a version tag,
+# or publishing a release by hand, still works. To retry a failed release, run this workflow on main.
 on:
   push:
+    branches: [main]
+    paths: [version.json]
     tags:
       - 'v*'
   workflow_dispatch:
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
+  version:
+    name: Decide whether to release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.decide.outputs.tag }}
+      release: ${{ steps.decide.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(jq -r .version version.json)"
+          release=true
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            if [ "$GITHUB_REF_NAME" != "$tag" ]; then
+              echo "::error::Tag $GITHUB_REF_NAME does not match version.json ($tag)"
+              exit 1
+            fi
+          elif [ "$GITHUB_REF_NAME" != main ]; then
+            echo "::error::Releases are made from main or a version tag"
+            exit 1
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            # version.json can change without a new version. An error other than "not found" must not count as new.
+            published=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+            if grep -qxF "$tag" <<< "$published"; then
+              echo "::notice::$tag is already released"
+              release=false
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: version
+    if: needs.version.outputs.release == 'true'
     name: Build & Publish MOBI Dictionaries (macOS)
     # Intel, because the arm64 macOS runners are often out of capacity
     runs-on: macos-15-intel
@@ -77,10 +122,12 @@ jobs:
       - name: Publish Compiled MOBI Dictionaries to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          fail_on_unmatched_files: true
           files: |
             build/en-bn/*.mobi
-            build/bn-en/*.mobi
-            build/bn-bn/*.mobi
+            build/bn/*.mobi
           draft: false
           prerelease: false
           body_path: latest_notes.md

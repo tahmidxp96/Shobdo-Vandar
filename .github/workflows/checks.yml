@@ -51,7 +51,8 @@ jobs:
         run: python3 kindle_dictionary_builder.py
 
       - name: Look up inflected words in the compiled files
-        run: python3 check_dictionaries.py build
+        shell: bash   # stops when the check fails, not only when sed does
+        run: python3 check_dictionaries.py build | sed 's/^/::notice::/'
 
       - name: Keep the compiled dictionaries for testing on a Kindle
         uses: actions/upload-artifact@v4

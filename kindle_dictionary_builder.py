@@ -16,8 +16,12 @@ import time
 import sqlite3
 import argparse
 import logging
+import shutil
 import unicodedata
 from xml.sax.saxutils import escape as xml_escape
+
+import bangla_merge
+import entry_layout
 
 DB_NAME = 'lexicon.db'
 BUILD_DIR = './build'
@@ -738,15 +742,15 @@ def init_database(db_name=DB_NAME):
     log_success("Database schemas and indices verified successfully!")
 
 
-def populate_staging(db_name=DB_NAME):
-    """Reads actual dictionary files from MinhasKamal, Ridmik, and Aparajeyo, and ingests them into staging."""
+def populate_staging(db_name=DB_NAME, without=()):
+    """Reads the source dictionary files and ingests them into staging, except the sources named in without."""
     conn = sqlite3.connect(db_name)
     try:
-        _populate_staging_impl(conn)
+        _populate_staging_impl(conn, without)
     finally:
         conn.close()
 
-def _populate_staging_impl(conn):
+def _populate_staging_impl(conn, without=()):
     cursor = conn.cursor()
     
     # Clear previous run
@@ -1067,7 +1071,7 @@ def _populate_staging_impl(conn):
     # Sources spell ড়, ঢ় and য় differently. One spelling puts their senses for a word in one entry.
     all_records = [
         r[:2] + (BanglaNormalizer.repair_headword(r[2]),) + r[3:] if r[3] == 'bn-en' else r
-        for r in all_records
+        for r in all_records if r[0] not in without
     ]
     if all_records:
         log_info(f"Inserting {len(all_records):,} raw records into source_ingestion table...")
@@ -1433,29 +1437,21 @@ class KindleDictionaryCompiler:
             self.output_lang = 'bn'
             self.index_name = 'bangla'
             self.title = f"Shobdo Vandar Bangla-to-Bangla Dictionary v{self.version}"
+        elif direction == 'bn':
+            # Bangla-English and Bangla-Bangla in one file, see bangla_merge.py
+            self.input_lang = 'bn'
+            self.output_lang = 'en'
+            self.index_name = 'bangla'
+            self.title = f"Shobdo Vandar Bangla Dictionary v{self.version}"
             
+        self.layout = entry_layout.EntryLayout(direction, db_name)
         os.makedirs(self.output_dir, exist_ok=True)
 
     def write_stylesheet(self):
         """Writes clean, minimalist stylesheet.css for Kindle."""
         css_path = os.path.join(self.output_dir, 'stylesheet.css')
         with open(css_path, 'w', encoding='utf-8') as f:
-            f.write("""
-            /* Georgia-serif e-ink popover styling */
-            body { font-family: Georgia, serif; margin: 0; padding: 2px 4px; line-height: 1.25; }
-            h2 { font-size: 1.15em; margin: 0 0 2px 0; font-weight: bold; }
-            p { margin: 2px 0; }
-            ol { margin: 3px 0 3px 15px; padding: 0; }
-            li { margin-bottom: 3px; padding-left: 2px; }
-            .pron { color: #666; font-size: 0.85em; font-family: sans-serif; margin-left: 5px; }
-            .pos { font-style: italic; color: #555; font-size: 0.85em; }
-            .context { font-style: italic; color: #555; font-weight: bold; font-size: 0.85em; }
-            .example { font-style: italic; color: #444; margin-left: 10px; }
-            .example-en { font-style: italic; color: #444; display: block; margin-left: 10px; margin-top: 2px; }
-            .example-bn { color: #005580; display: block; margin-left: 25px; font-size: 0.95em; }
-            .attributions { font-size: 0.75em; color: #777; margin-top: 10px; }
-            hr { border: 0; border-top: 1px solid #ddd; margin: 6px 0; }
-            """)
+            f.write(entry_layout.STYLESHEET)
         log_info(f"Written: {css_path}")
 
     def render_entry_xhtml(self, lemma, pos, senses, inflections):
@@ -1472,53 +1468,9 @@ class KindleDictionaryCompiler:
                 inflections_xml += f'      <idx:iform value="{xml_escape_attr(infl)}"/>\n'
             inflections_xml += '    </idx:infl>\n'
             
-        # Check if we have a pronunciation in any sense
-        pron_xml = ""
-        for s in senses:
-            if s.get('pronunciation'):
-                pron_xml = f' <span class="pron">{xml_escape(s["pronunciation"])}</span>'
-                break
-            
-        # Build senses body HTML
-        senses_html = ""
-        if len(senses) == 1:
-            s = senses[0]
-            if s.get('source') == 'MuntashirAkon':
-                # MuntashirAkon contains pre-cleansed XML/XHTML definitions
-                senses_html = s['meanings'][0]
-            else:
-                meanings = ", ".join(s['meanings'])
-                context_html = f' <span class="context">[{xml_escape(s["context"])}]</span>' if s.get('context') else ""
-                pos_label = s.get('pos', '')
-                pos_html = ""
-                if pos_label and pos_label.lower() not in ["unk", "unknown", "none", "null"]:
-                    pos_html = f'<span class="pos">({xml_escape(pos_label)})</span> '
-                senses_html = f'<p>{pos_html}{context_html}<b>{xml_escape(meanings)}</b></p>'
-                if s.get('example_en'):
-                    senses_html += f'<p class="example-en">💬 {xml_escape(s["example_en"])}</p>'
-                    if s.get('example_bn'):
-                        senses_html += f'<p class="example-bn">➔ {xml_escape(s["example_bn"])}</p>'
-                elif s.get('example'):
-                    senses_html += f'<p class="example">💬 {xml_escape(s["example"])}</p>'
-        else:
-            senses_html = '<ol>'
-            for s in senses:
-                meanings = ", ".join(s['meanings'])
-                context_html = f' <span class="context">[{xml_escape(s["context"])}]</span>' if s.get('context') else ""
-                pos_label = s.get('pos', '')
-                pos_html = ""
-                if pos_label and pos_label.lower() not in ["unk", "unknown", "none", "null"]:
-                    pos_html = f'<span class="pos">({xml_escape(pos_label)})</span> '
-                senses_html += f'<li>{pos_html}{context_html}{xml_escape(meanings)}'
-                if s.get('example_en'):
-                    senses_html += f'<br/><span class="example-en">💬 {xml_escape(s["example_en"])}</span>'
-                    if s.get('example_bn'):
-                        senses_html += f'<span class="example-bn">➔ {xml_escape(s["example_bn"])}</span>'
-                elif s.get('example'):
-                    senses_html += f'<br/><span class="example">💬 {xml_escape(s["example"])}</span>'
-                senses_html += '</li>'
-            senses_html += '</ol>'
-            
+        # The headword line and the entry body are laid out in entry_layout.py
+        pron_xml, senses_html = self.layout.render(lemma, senses)
+
         entry_xml = f"""
         <idx:entry name="{self.index_name}" scriptable="yes" spell="yes">
           <idx:short>
@@ -1536,14 +1488,22 @@ class KindleDictionaryCompiler:
         """Fetches master data and writes sharded XHTML files in build directory."""
         conn = sqlite3.connect(self.db_name)
         try:
-            cursor = conn.cursor()
-            cursor.execute("""
-                SELECT lemma, pos, senses_json, inflections_json 
-                FROM master_lexicon 
-                WHERE lookup_direction = ?
-                ORDER BY LOWER(lemma) ASC
-            """, (self.direction,))
-            rows = cursor.fetchall()
+            if self.direction == 'bn':
+                rows = bangla_merge.merged_rows(
+                    conn, spelling_key=entry_layout.fix_spelling, definition_pos=extract_bangla_pos,
+                    inflect=BanglaMorphologyEngine.generate_inflections, verb_forms=common_verb_forms())
+                # The word type names the group of forms. One name for all lets words share their lists.
+                rows = [(lemma, 'unk', senses, inflections) for lemma, senses, inflections in rows]
+            else:
+                cursor = conn.cursor()
+                cursor.execute("""
+                    SELECT lemma, pos, senses_json, inflections_json 
+                    FROM master_lexicon 
+                    WHERE lookup_direction = ?
+                    ORDER BY LOWER(lemma) ASC
+                """, (self.direction,))
+                rows = [(lemma, pos, json.loads(senses_json), json.loads(inflections_json) if inflections_json else [])
+                        for lemma, pos, senses_json, inflections_json in cursor]
         finally:
             conn.close()
         
@@ -1579,9 +1539,7 @@ class KindleDictionaryCompiler:
 """)
                 
                 # Write Entries
-                for lemma, pos, senses_json, inflections_json in chunk:
-                    senses = json.loads(senses_json)
-                    inflections = json.loads(inflections_json) if inflections_json else []
+                for lemma, pos, senses, inflections in chunk:
                     entry_xhtml = self.render_entry_xhtml(lemma, pos, senses, inflections)
                     f.write(entry_xhtml)
                     
@@ -1613,15 +1571,24 @@ class KindleDictionaryCompiler:
         """Generates the OPF metadata package file binding languages and sharded contents."""
         opf_path = os.path.join(self.output_dir, 'dict.opf')
         
-        manifest_items = ""
-        spine_items = ""
+        with open(os.path.join(self.output_dir, 'guide.html'), 'w', encoding='utf-8') as f:
+            f.write(entry_layout.front_matter(self.direction, self.title, bool(self.layout.definitions)))
+        manifest_items = '    <item id="guide" href="guide.html" media-type="application/xhtml+xml"/>\n'
+        spine_items = '    <itemref idref="guide"/>\n'
+        
+        cover_meta = ""
+        cover_path = os.path.join(entry_layout.ROOT, 'covers', f'{self.direction}.jpg')
+        if os.path.exists(cover_path):
+            shutil.copyfile(cover_path, os.path.join(self.output_dir, 'cover.jpg'))
+            manifest_items += '    <item id="cover" href="cover.jpg" media-type="image/jpeg"/>\n'
+            cover_meta = '\n    <meta name="cover" content="cover"/>'
         
         for idx, fname in enumerate(shard_filenames):
             manifest_items += f'    <item id="content_{idx}" href="{fname}" media-type="application/xhtml+xml"/>\n'
             spine_items += f'    <itemref idref="content_{idx}"/>\n'
             
         rights = ""
-        if self.direction == 'bn-en':
+        if self.direction in ('bn-en', 'bn'):
             rights = ("\n    <dc:rights>Includes entries from English Wiktionary (en.wiktionary.org), by its contributors, "
                       "adapted under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0)</dc:rights>")
 
@@ -1634,7 +1601,7 @@ class KindleDictionaryCompiler:
     <dc:publisher>Shobdo Vandar v{self.version}</dc:publisher>{rights}
     
     <!-- Kindle Dictionary Metadata Declarations -->
-    <meta name="BookType" content="dictionary"/>
+    <meta name="BookType" content="dictionary"/>{cover_meta}
     <x-metadata>
       <DictionaryInLanguage>{self.input_lang}</DictionaryInLanguage>
       <DictionaryOutLanguage>{self.output_lang}</DictionaryOutLanguage>
@@ -1976,6 +1943,8 @@ def main():
     parser.add_argument('-c', '--compile-only', action='store_true', help="Skip database ingestion and only compile XHTML/OPF files from existing database.")
     parser.add_argument('-p', '--preview', type=str, metavar="WORD", help="Query a word and display a beautiful terminal preview of its Kindle layout.")
     parser.add_argument('--cleanup', action='store_true', help="Drop staging tables and vacuum database post-build to reduce disk footprint.")
+    parser.add_argument('--separate', action='store_true', help="Also build Bangla-to-English (bn-en) and Bangla-to-Bangla (bn-bn) as separate dictionaries.")
+    parser.add_argument('--without', action='append', default=[], metavar="SOURCE", help="Leave a source out of every dictionary, such as MuntashirAkon. Rebuilds the database.")
     args = parser.parse_args()
     
     # 1. Preview Mode: Immediately run preview and exit
@@ -1987,7 +1956,7 @@ def main():
     db_exists = os.path.exists(DB_NAME)
     
     # Determine pipeline actions
-    needs_ingestion = args.rebuild or not db_exists
+    needs_ingestion = args.rebuild or bool(args.without) or not db_exists
     needs_compilation = not args.preview
     
     if args.compile_only:
@@ -2003,7 +1972,7 @@ def main():
         
         log_step(2, "Staging Ingestion from Raw Sources")
         start = time.time()
-        populate_staging()
+        populate_staging(without=args.without)
         log_info(f"Staging Ingestion completed in {time.time() - start:.2f} seconds.")
         
         log_step(3, "Master Lexicon Merging & Consolidation")
@@ -2014,52 +1983,28 @@ def main():
         log_step(4, "Compiling Kindle XHTML Shards & OPF Configs")
         start = time.time()
         
-        # 1. Compile English to Bangla Dictionary
-        en_bn_compiler = KindleDictionaryCompiler(
-            output_dir=os.path.join(BUILD_DIR, 'en-bn'),
-            direction='en-bn',
-            db_name=DB_NAME,
-            entries_per_shard=1000
-        )
-        en_bn_compiler.compile_all()
+        # The Bangla dictionary holds the Bangla-English and Bangla-Bangla entries. --separate also builds each alone.
+        names = {'en-bn': 'English-to-Bangla', 'bn': 'Bangla'}
+        if args.separate:
+            names.update({'bn-en': 'Bangla-to-English', 'bn-bn': 'Bangla-to-Bangla'})
+        for direction in names:
+            KindleDictionaryCompiler(
+                output_dir=os.path.join(BUILD_DIR, direction),
+                direction=direction,
+                db_name=DB_NAME,
+                entries_per_shard=1000
+            ).compile_all()
+            print("\n" + "="*80 + "\n")
         
-        print("\n" + "="*80 + "\n")
-        
-        # 2. Compile Bangla to English Dictionary
-        bn_en_compiler = KindleDictionaryCompiler(
-            output_dir=os.path.join(BUILD_DIR, 'bn-en'),
-            direction='bn-en',
-            db_name=DB_NAME,
-            entries_per_shard=1000
-        )
-        bn_en_compiler.compile_all()
-        
-        print("\n" + "="*80 + "\n")
-        
-        # 3. Compile Bangla to Bangla Dictionary
-        bn_bn_compiler = KindleDictionaryCompiler(
-            output_dir=os.path.join(BUILD_DIR, 'bn-bn'),
-            direction='bn-bn',
-            db_name=DB_NAME,
-            entries_per_shard=1000
-        )
-        bn_bn_compiler.compile_all()
-        
-        # 4. Auto-compile MOBI files if tools are available
+        # Auto-compile MOBI files if tools are available
         log_step(5, "Auto-Compiling MOBI E-Books")
         
         version = get_project_version()
-            
-        en_bn_filename = f"Shobdo_Vandar_en-bn_v{version}.mobi"
-        bn_en_filename = f"Shobdo_Vandar_bn-en_v{version}.mobi"
-        bn_bn_filename = f"Shobdo_Vandar_bn-bn_v{version}.mobi"
-        
-        en_bn_mobi = os.path.join(BUILD_DIR, 'en-bn', en_bn_filename)
-        bn_en_mobi = os.path.join(BUILD_DIR, 'bn-en', bn_en_filename)
-        bn_bn_mobi = os.path.join(BUILD_DIR, 'bn-bn', bn_bn_filename)
+        filenames = {direction: f"Shobdo_Vandar_{direction}_v{version}.mobi" for direction in names}
+        mobi_paths = {direction: os.path.join(BUILD_DIR, direction, filenames[direction]) for direction in names}
         
         # Explicitly delete old MOBI files if they exist to prevent false-positive success reports
-        for path in [en_bn_mobi, bn_en_mobi, bn_bn_mobi]:
+        for path in mobi_paths.values():
             if os.path.exists(path):
                 try:
                     os.remove(path)
@@ -2067,11 +2012,10 @@ def main():
                 except Exception as e:
                     log_warning(f"Could not remove preexisting MOBI file at {path}: {e}")
         
-        en_bn_success = compile_mobi(os.path.join(BUILD_DIR, 'en-bn', 'dict.opf'), en_bn_mobi)
-        print("\n" + "-"*40 + "\n")
-        bn_en_success = compile_mobi(os.path.join(BUILD_DIR, 'bn-en', 'dict.opf'), bn_en_mobi)
-        print("\n" + "-"*40 + "\n")
-        bn_bn_success = compile_mobi(os.path.join(BUILD_DIR, 'bn-bn', 'dict.opf'), bn_bn_mobi)
+        compiled = {}
+        for direction, path in mobi_paths.items():
+            compiled[direction] = compile_mobi(os.path.join(BUILD_DIR, direction, 'dict.opf'), path)
+            print("\n" + "-"*40 + "\n")
         
         log_success(f"Entire compilation completed in {time.time() - start:.2f} seconds!")
         
@@ -2084,24 +2028,21 @@ def main():
             cleanup_database()
             
         log_success("All pipeline stages completed successfully!")
-        if en_bn_success or bn_en_success or bn_bn_success:
+        if any(compiled.values()):
             print(f"\n{Colors.BOLD}{Colors.GREEN}🎉 SUCCESS! Your MOBI e-books have been compiled directly in:{Colors.END}")
-            if en_bn_success and os.path.exists(en_bn_mobi):
-                print(f"   • English-to-Bangla : {Colors.CYAN}{en_bn_mobi}{Colors.END}")
-            if bn_en_success and os.path.exists(bn_en_mobi):
-                print(f"   • Bangla-to-English : {Colors.CYAN}{bn_en_mobi}{Colors.END}")
-            if bn_bn_success and os.path.exists(bn_bn_mobi):
-                print(f"   • Bangla-to-Bangla  : {Colors.CYAN}{bn_bn_mobi}{Colors.END}")
+            for direction, path in mobi_paths.items():
+                if compiled[direction] and os.path.exists(path):
+                    print(f"   • {names[direction]:<17} : {Colors.CYAN}{path}{Colors.END}")
             print()
         else:
             print(f"\n{Colors.BOLD}{Colors.GREEN}👉 To build MOBI e-books, compile using Kindle Previewer or run:{Colors.END}")
-            print(f"   kindlegen ./build/en-bn/dict.opf -o {en_bn_filename}")
-            print(f"   kindlegen ./build/bn-en/dict.opf -o {bn_en_filename}")
-            print(f"   kindlegen ./build/bn-bn/dict.opf -o {bn_bn_filename}\n")
+            for direction, filename in filenames.items():
+                print(f"   kindlegen ./build/{direction}/dict.opf -o {filename}")
+            print()
             
         # CI/CD failure propagation: Fail building if compiler fails on CI
         if os.environ.get('GITHUB_ACTIONS') == 'true':
-            if not (en_bn_success and bn_en_success and bn_bn_success):
+            if not all(compiled.values()):
                 log_error("MOBI compilation failed for one or more targets in CI environment!")
                 sys.exit(1)
 
