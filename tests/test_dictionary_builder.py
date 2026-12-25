@@ -11,10 +11,13 @@ from kindle_dictionary_builder import (
     BanglaNormalizer,
     EnglishMorphologyEngine,
     BanglaMorphologyEngine,
+    extract_bangla_pos,
     xml_escape_attr,
     KindleDictionaryCompiler,
     get_project_version
 )
+
+from check_dictionaries import apply_rule
 
 
 class TestBanglaNormalizer(unittest.TestCase):
@@ -38,6 +41,10 @@ class TestBanglaNormalizer(unittest.TestCase):
         # 3. Test removal of brackets, quotes, and punctuation
         raw = " (হিতৈষী) ।"
         self.assertEqual(BanglaNormalizer.normalize(raw), "হিতৈষী")
+
+    def test_headword_repair(self):
+        for wrong, right in {"অকস্মাত্": "অকস্মাৎ", "উত্পন্ন": "উৎপন্ন", "স্হান": "স্থান", "পত্র": "পত্র", "উত্তর": "উত্তর"}.items():
+            self.assertEqual(BanglaNormalizer.repair_headword(wrong), right)
 
 
 class TestEnglishMorphologyEngine(unittest.TestCase):
@@ -64,6 +71,19 @@ class TestEnglishMorphologyEngine(unittest.TestCase):
         forms = EnglishMorphologyEngine.generate_inflections("child", "noun")
         self.assertEqual(forms, ["children"])
 
+    def test_spelling_rules(self):
+        forms = EnglishMorphologyEngine.generate_inflections("stop", "verb")
+        self.assertEqual(forms, ["stopped", "stopping", "stops"])
+        self.assertIn("beliefs", EnglishMorphologyEngine.generate_inflections("belief", "noun"))
+        self.assertNotIn("believes", EnglishMorphologyEngine.generate_inflections("belief", "noun"))
+
+    def test_unknown_pos(self):
+        # Most sources give no POS, so both noun and verb forms are needed
+        forms = EnglishMorphologyEngine.generate_inflections("walk", "unk")
+        self.assertIn("walked", forms)
+        self.assertIn("walks", forms)
+        self.assertEqual(EnglishMorphologyEngine.generate_inflections("quickly", "unk"), [])
+
     def test_adjective_length_limit(self):
         # Short adjectives should take suffixes
         short_forms = EnglishMorphologyEngine.generate_inflections("tall", "adjective")
@@ -76,31 +96,65 @@ class TestEnglishMorphologyEngine(unittest.TestCase):
 
 
 class TestBanglaMorphologyEngine(unittest.TestCase):
+    def assertForms(self, lemma, pos, expected):
+        forms = {BanglaNormalizer.compose_nuqta(f) for f in BanglaMorphologyEngine.generate_inflections(lemma, pos)}
+        for form in expected.split():
+            self.assertIn(BanglaNormalizer.compose_nuqta(form), forms, f"{lemma} should produce {form}")
+        return forms
+
     def test_nominal_suffixes(self):
-        # Generate noun/adjective inflections
-        forms = BanglaMorphologyEngine.generate_inflections("মানুষ", "noun")
-        self.assertIn("মানুষটি", forms)
-        self.assertIn("মানুষগুলো", forms)
-        self.assertIn("মানুষকে", forms)
+        self.assertForms("মানুষ", "noun", "মানুষটি মানুষগুলো মানুষকে মানুষের মানুষেরা মানুষদের")
+        self.assertForms("সন্নিকট", None, "সন্নিকটে")
+        self.assertForms("ছেলে", None, "ছেলের ছেলেরা ছেলেকে")
+        self.assertForms("ঢাকা", None, "ঢাকার ঢাকায়")
+        self.assertForms("বই", None, "বইয়ের বইটি")
+        self.assertForms("মা", None, "মায়ের মাকে")
+        self.assertForms("ভবিষ্যৎ", None, "ভবিষ্যতে ভবিষ্যতের")
+        self.assertForms("রং", None, "রঙের")
+
+    def test_vowel_endings_use_dependent_signs(self):
+        forms = self.assertForms("ভাত", "noun", "ভাতের ভাতে")
+        self.assertNotIn("ভাতএর", forms)
+        self.assertNotIn("ভাতএ", forms)
 
     def test_verb_conjugations(self):
-        # Generate regular verb inflections (e.g. করা -> করি, করেছে, করব, করলেন)
-        forms = BanglaMorphologyEngine.generate_inflections("করা", "verb")
-        self.assertIn("করি", forms)
-        self.assertIn("করছি", forms)
-        self.assertIn("করবে", forms)
-        self.assertIn("করলেন", forms)
-        self.assertNotIn("করাটি", forms) # Noun suffixes should be blocked for verbs
+        forms = self.assertForms("করা", "verb", "করি করছি করছে করেছিলেন করবে করলেন করুন করার করিয়াছিল")
+        self.assertNotIn("করাগুলো", forms)  # Noun suffixes should be blocked for verbs
+        self.assertForms("শোনা", "verb", "শুনি শোনে শুনেছি শুনছে")
+        self.assertForms("লেখা", "verb", "লিখি লেখে লিখেছেন")
+        self.assertForms("রাখা", "verb", "রেখে রেখেছে রাখল")
+        self.assertForms("আসা", "verb", "এসেছে এলো আসবে")
+        self.assertForms("দেখানো", "verb", "দেখায় দেখাচ্ছে দেখিয়েছে")
 
     def test_verb_conjugations_wa_ending(self):
-        # Generate Wa-ending verb conjugations (e.g. খাওয়া -> খাই, খায়, খাব, খেলাম, খেতে)
-        forms = BanglaMorphologyEngine.generate_inflections("খাওয়া", "ক্রিয়া")
-        self.assertIn("খাই", forms)
-        self.assertIn("খায়", forms)
-        self.assertIn("খাব", forms)
-        self.assertIn("খেলাম", forms)
-        self.assertIn("খেতে", forms)
-        self.assertNotIn("খাওয়াটি", forms)
+        self.assertForms("খাওয়া", "ক্রিয়া", "খাই খায় খাব খেলাম খেতে খেয়েছি খাচ্ছে")
+        self.assertForms("যাওয়া", "verb", "গেলাম গিয়েছিল যাচ্ছে যেতে")
+        self.assertForms("দেওয়া", "verb", "দেয় দিয়েছে দিচ্ছে দেবে দাও")
+        self.assertForms("হওয়া", "verb", "হয় হয়েছে হচ্ছে হবে হলো")
+        self.assertForms("ধোয়া", "verb", "ধুয়ে ধোয় ধুচ্ছে")
+
+    def test_both_unicode_spellings_of_an_ending(self):
+        forms = BanglaMorphologyEngine.generate_inflections("ঢাকা", "noun")
+        self.assertIn("ঢাকা\u09df", forms)
+        self.assertIn("ঢাকা\u09af\u09bc", forms)
+
+    def test_sentence_final_danda(self):
+        # Kindle selects "ভাত।" at the end of a sentence
+        self.assertForms("ভাত", "noun", "ভাত। ভাতের।")
+        self.assertForms("করা", "verb", "করা। করেছে।")
+        self.assertForms("কিন্তু", "অব্য.", "কিন্তু।")
+
+    def test_pos_from_definition(self):
+        self.assertEqual(extract_bangla_pos("<p>করা [ karā ] ক্রি.<br /> ১. সাধন করা ☐ বিণ. কৃত"), "ক্রি., বিণ.")
+        self.assertEqual(extract_bangla_pos("আচকা [ ācakā ] ক্রি. বিণ. হঠাত্"), "ক্রি-বিণ.")
+        self.assertEqual(extract_bangla_pos("কোনো চিহ্ন নেই"), "")
+
+
+class TestInflectionRules(unittest.TestCase):
+    def test_apply_rule(self):
+        # Rules as kindlegen writes them: insert at the start, then delete the headword
+        self.assertEqual(apply_rule(b"run", b"\x01ran\x04run"), b"ran")
+        self.assertEqual(apply_rule(b"walk", b"\x02de"), b"walked")
 
 
 class TestXmlFormatting(unittest.TestCase):
@@ -135,12 +189,10 @@ class TestXmlFormatting(unittest.TestCase):
         orth = short.find('.//idx:orth', namespaces)
         self.assertIsNotNone(orth)
         
-        # Ensure idx:infl is a child of idx:short (sibling to idx:orth), NOT nested in idx:orth
-        infl_inside_orth = orth.find('.//idx:infl', namespaces)
-        self.assertIsNone(infl_inside_orth) # MUST NOT be inside idx:orth
-        
-        infl_inside_short = short.find('./idx:infl', namespaces)
-        self.assertIsNotNone(infl_inside_short) # MUST be a direct child of idx:short
+        # Amazon requires idx:infl inside idx:orth. Anywhere else, kindlegen drops the inflections
+        # without an error: https://kdp.amazon.com/en_US/help/topic/G2HXJS944GL88DNV
+        self.assertIsNotNone(orth.find('./idx:infl/idx:iform', namespaces))
+        self.assertIsNone(short.find('./idx:infl', namespaces))
 
 
 if __name__ == '__main__':

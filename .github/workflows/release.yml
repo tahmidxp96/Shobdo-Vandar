@@ -10,7 +10,8 @@ on:
 jobs:
   release:
     name: Build & Publish MOBI Dictionaries (macOS)
-    runs-on: macos-latest
+    # Intel, because the arm64 macOS runners are often out of capacity
+    runs-on: macos-15-intel
     permissions:
       contents: write
 
@@ -22,6 +23,10 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
+
+      - name: Run Unit Tests
+        run: python3 -m unittest discover -s tests
+
       - name: Cache Kindle Previewer
         id: cache-kindle
         uses: actions/cache@v4
@@ -59,6 +64,9 @@ jobs:
           echo "Initializing dictionary builder pipeline..."
           # Running without -c triggers raw data ingestion, normalization, and full MOBI compilation
           python3 kindle_dictionary_builder.py
+
+      - name: Check Inflected Word Lookup in Compiled Files
+        run: python3 check_dictionaries.py build
 
       - name: Extract Latest Changelog Notes
         run: |
