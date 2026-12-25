@@ -35,7 +35,7 @@ class TestEnglishBangla(LayoutCase):
         head, body = self.render(self.layout, 'happy', [meaning('সুখী'), meaning('আনন্দময়')])
         self.assertIn('/ˈhæpi/', head)
         self.assertIn('adjective', head)
-        self.assertTrue(body.startswith('<p><b>সুখী, আনন্দময়</b></p>'))
+        self.assertTrue(body.startswith('<div><b>সুখী, আনন্দময়</b></div>'))
         self.assertIn('happier, happiest', body)
         self.assertIn('<small>opposite:</small> unhappy', body)
 
@@ -45,7 +45,7 @@ class TestEnglishBangla(LayoutCase):
         self.assertIsNone(self.layout.base_form('happiness'))
 
     def test_unknown_word_and_missing_meaning(self):
-        self.assertEqual(self.render(self.layout, 'zzxq', [meaning('ক & খ')]), ('', '<p><b>ক &amp; খ</b></p>'))
+        self.assertEqual(self.render(self.layout, 'zzxq', [meaning('ক & খ')]), ('', '<div><b>ক &amp; খ</b></div>'))
         self.assertIn('IN ENGLISH', self.render(self.layout, 'happy', [])[1])
 
     def test_no_symbols_that_kindle_fonts_lack(self):
@@ -77,7 +77,7 @@ class TestBanglaDefinitions(LayoutCase):
         layout.headwords = set(phrases)
         raw = '<p>হাত [ hāta ] বি. কর।</p>' + ''.join(f'<p>{p} ক্রি. অর্থ।</p>' for p in phrases)
         _, body = self.render(layout, 'হাত', [meaning(raw, source='MuntashirAkon')])
-        self.assertEqual(body.count(' অর্থ</p>'), entry_layout.MAX_PHRASES)
+        self.assertEqual(body.count(' অর্থ</div>'), entry_layout.MAX_PHRASES)
         self.assertIn(phrases[-1], body)
 
     def test_sense_numbers(self):
@@ -106,8 +106,19 @@ class TestBanglaEnglish(LayoutCase):
             conn.close()
             head, body = self.render(EntryLayout('bn-en', db), 'হাত', [meaning('UNHANDED')])
         self.assertEqual(head, ' /hāta/ <i>noun</i>')
-        self.assertTrue(body.startswith('<p><b>hand, arm</b></p>'), body)
+        self.assertTrue(body.startswith('<div><b>hand, arm</b></div>'), body)
         self.assertIn('Sanskrit হস্ত', body)
+
+    def test_wiktionary_meanings_replace_the_reversed_list(self):
+        layout = EntryLayout('bn-en')
+        layout.equivalents = {'নিয়ে': {'about': None}}
+        senses = [meaning('form of নেওয়া: to take', source='Wiktionary', pos='verb', pronunciation='niẏe'),
+                  meaning('with', source='Wiktionary', pos='postposition', example='তাকে নিয়ে – with them')]
+        head, body = self.render(layout, 'নিয়ে', senses)
+        self.assertEqual(head, ' /niẏe/ <i>verb, postposition</i>')
+        self.assertTrue(body.startswith('<div><b>1</b> <b>form of নেওয়া: to take</b></div>'), body)
+        self.assertIn('<i>তাকে নিয়ে – with them</i>', body)
+        self.assertNotIn('about', body)
 
 
 if __name__ == '__main__':

@@ -53,7 +53,7 @@ class TestMergedBangla(unittest.TestCase):
 
     def test_english_comes_before_bangla(self):
         _, forms, body = self.build(self.RECORDS)['হাত']
-        self.assertTrue(body.startswith('<p><b>hand</b>'))
+        self.assertTrue(body.startswith('<div><b>hand</b>'))
         self.assertLess(body.index('hand'), body.index('বাংলা অর্থ'))
         self.assertLess(body.index('বাংলা অর্থ'), body.index('দেহের অঙ্গ'))
         self.assertIn('হাতে', forms)
@@ -70,14 +70,14 @@ class TestMergedBangla(unittest.TestCase):
         self.assertLess(hilly.index('পর্বতময়'.replace('\u09af\u09bc', '\u09df')), hilly.index('may be a form of'))
         self.assertIn('hill', hilly)
         # A form of a very common verb names the verb first
-        self.assertTrue(boat.startswith('<p>form of'))
+        self.assertTrue(boat.startswith('<div>form of'))
         self.assertIn('to take', boat)
         self.assertIn('শব্দের রূপ: দেহের অঙ্গ', entries['হাতের'][2])
 
     def test_bangla_definitions_can_be_left_out(self):
         entries = self.build(self.RECORDS, without=['MuntashirAkon'])
         self.assertNotIn('নাও', entries)
-        self.assertEqual(entries['হাত'][2], '<p><b>hand</b></p>')
+        self.assertEqual(entries['হাত'][2], '<div><b>hand</b></div>')
 
 
 if __name__ == '__main__':
