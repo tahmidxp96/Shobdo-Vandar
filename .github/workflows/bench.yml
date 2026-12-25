@@ -13,7 +13,7 @@ jobs:
       - run: GITHUB_ACTIONS=false python3 kindle_dictionary_builder.py > /dev/null
       - run: |
           mkdir out && mv build/bn build/en-bn out/
-          for n in 50 250; do python3 -c "
+          for n in 1000; do python3 -c "
           import kindle_dictionary_builder as k
           k.KindleDictionaryCompiler('out/bn$n', 'bn', entries_per_shard=$n).compile_all()"; done
           tar czf input.tgz -C out .
@@ -25,8 +25,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-15-intel, set: d}
-          - {os: macos-15, set: d}
+          - {os: macos-15-intel, set: e}
+          - {os: macos-15, set: e}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -52,6 +52,12 @@ jobs:
             echo "RESULT $name $(( $(date +%s) - s ))s exit $? $(python3 .github/bench/digest.py "$dir/$name.mobi")"
           }
           case ${{ matrix.set }} in
+            e) run fast in/bn -dont_append_source -gen_ff_mobi7
+               export MallocNanoZone=0
+               run nonano in/bn -dont_append_source -gen_ff_mobi7
+               run src in/en-bn -gen_ff_mobi7
+               run nosrc in/en-bn -dont_append_source -gen_ff_mobi7
+               python3 .github/bench/diff.py in/en-bn/src.mobi in/en-bn/nosrc.mobi ;;
             d) run s50 in/bn50 -dont_append_source
                run s250 in/bn250 -dont_append_source ;;
             a) run base in/en-bn
