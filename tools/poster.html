@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!--
-  Source of the poster and the comparison picture, drawn with docs/loom.js.
-  tools/render_poster.js photographs it: ?view=tall, ?view=wide and ?view=compare.
+  Source of the poster and the README pictures, drawn with docs/loom.js.
+  tools/render_poster.js photographs each ?view= and films ?view=endings.
 -->
 <html lang="en">
 <head>
@@ -52,6 +52,13 @@
   .row:last-child { border: 0; }
   .row small { display: block; font-size: 17px; line-height: 1.4; }
   .row .none { color: #6a6a72; }
+
+  [data-view=endings] { width: 900px; height: 270px; }
+  [data-view=border] { width: 1200px; height: 55px; }
+  [data-view^=card] { width: 400px; height: 250px; }
+  [data-view^=card] main { inset: 55px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+  [data-view^=card] h1 { font-size: 40px; }
+  [data-view^=card] p { background: #fbf8ef; color: #14205f; font-weight: 700; font-size: 30px; line-height: 1; padding: 15px 34px 12px; border-radius: 8px; }
 </style>
 </head>
 <body>
@@ -73,7 +80,19 @@
     ['খেয়েছি', 'No entry found', 'খাওয়া', '১. ভোজন করা, আহার করা; …'],
     ['armouries', 'An entry with no meaning', 'armoury', 'অস্ত্রাগার'],
   ];
-  main.innerHTML = view === 'compare'
+  const cards = { 'card-en-bn': 'English → Bangla', 'card-bn-en': 'Bangla → English', 'card-bn-bn': 'Bangla → Bangla' };
+  const endings = [
+    { base: 'ভাত', parts: [{ t: 'ভা' }, { t: 'তে', keep: 'ত' }, { t: 'র', end: true }] },
+    { base: 'করা', parts: [{ t: 'ক' }, { t: 'রে', keep: 'র' }, { t: 'ছিলেন', end: true }] },
+    { base: 'খাওয়া', parts: [{ t: 'খে', keep: 'খ' }, { t: 'য়েছি', end: true }] },
+  ];
+  if (view === 'endings') {
+    const film = document.querySelector('canvas');
+    film.style.cssText = 'width:900px;height:270px';
+    const u = Loom.unraveller(film);
+    window.play = i => u.show(endings[i], { play: true });
+  } else if (cards[view]) main.innerHTML = `<h1>${cards[view]}</h1><p>Download</p>`;
+  else if (view !== 'border') main.innerHTML = view === 'compare'
     ? `<div class="pair"><div class="eink"><h2>v1.6.0, before</h2>${rows.map(r => `<div class="row"><span><mark>${r[0]}</mark></span><span class="none">${r[1]}</span></div>`).join('')}</div>
        <div class="eink"><h2>v1.6.1, now</h2>${rows.map(r => `<div class="row"><span><mark>${r[0]}</mark></span><span><b>${r[2]}</b><small>${r[3]}</small></span></div>`).join('')}</div></div>`
     : `<div class="name">শব্দ ভান্ডার <span>v1.6.1</span></div><h1>Tap ভাতের.<br>Get ভাত.</h1>
@@ -92,9 +111,9 @@
       const k = Loom.border(r, c);
       if (!k) continue;
       Loom.stitch(ctx, c * size, r * size, size, k, r);
-      if (view !== 'compare') Loom.stitch(ctx, c * size, (last - 1 - r) * size, size, k, r);
+      if (view === 'tall' || view === 'wide') Loom.stitch(ctx, c * size, (last - 1 - r) * size, size, k, r);
     }
-    if (view === 'compare') return;
+    if (view !== 'tall' && view !== 'wide') return;
 
     const box = view === 'tall' ? { x: 8, y: 27, w: 144, h: 52 } : { x: 8, y: 30, w: 112, h: 44 };
     const word = { base: 'ভাত', parts: [{ t: 'ভা' }, { t: 'তে', keep: 'ত' }, { t: 'র', end: true }] };
@@ -116,7 +135,7 @@
       ctx.stroke();
     });
   };
-  Promise.all([Loom.ready('ভাতের'), document.fonts.ready]).then(draw).then(() => { document.body.dataset.done = 1; });
+  Promise.all([Loom.ready('ভাতের'), document.fonts.ready]).then(() => view === 'endings' || draw()).then(() => { document.body.dataset.done = 1; });
 }
 </script>
 </body>
