@@ -898,7 +898,7 @@ section > .section-title:not(:has(+ .section-lead)) { margin-bottom: 3rem; }
 .section-lead { max-width: 44rem; margin: 0 auto 2.5rem; text-align: center; color: var(--text-secondary); font-size: 1.15rem; text-wrap: pretty; }
 
 /* Each main section opens with a woven border */
-#whats-new::before, #fuller-pages::before, #endings::before, #downloads::before, #architecture::before, #installation::before, #development::before {
+#whats-new::before, #fuller-pages::before, #endings::before, #downloads::before, #architecture::before, #installation::before, #questions::before, #development::before {
   content: '';
   position: absolute;
   top: 0;
@@ -989,6 +989,11 @@ button.btn-secondary { font-family: var(--font-heading); }
 .entry small { font-size: 0.85em; font-weight: 700; }
 .entry .in small { font-weight: 400; }
 
+/* Questions */
+.questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 2rem 4rem; }
+.questions dt { font-size: 1.25rem; font-weight: 700; }
+.questions dd { color: var(--text-secondary); }
+
 /* Poster */
 .poster-section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 4rem; align-items: center; }
 .poster-link img { display: block; width: 100%; height: auto; box-shadow: 0 30px 60px -20px rgba(5, 10, 45, 0.9); }
@@ -1026,3 +1031,7 @@ button.btn-secondary { font-family: var(--font-heading); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
   html { scroll-behavior: auto; }
 }
+
+/* Bangla page: the sample entry sits beside the introduction, below the cloth */
+.bn-page .hero { padding-top: 3rem; align-items: center; }
+.bn-page .hero-title { line-height: 1.25; }
