@@ -244,13 +244,14 @@ class EntryLayout:
                 self.headwords = {fix_spelling(w) for (w,) in conn.execute(
                     "SELECT headword_raw FROM source_ingestion WHERE lookup_direction = 'bn-bn'")}
                 return
-            self.definitions = dict(conn.execute(
-                "SELECT headword_raw, sense_text_raw FROM source_ingestion WHERE source_name = 'MuntashirAkon'"))
+            # Keyed by the repaired spelling, so a headword matches whether or not it was repaired earlier
+            self.definitions = {fix_spelling(w): d for w, d in conn.execute(
+                "SELECT headword_raw, sense_text_raw FROM source_ingestion WHERE source_name = 'MuntashirAkon'")}
             # Turn the English-Bangla sources around: rice = ভাত gives ভাত = rice
             for english, bangla in conn.execute(
                     "SELECT headword_raw, sense_text_raw FROM source_ingestion WHERE lookup_direction = 'en-bn'"):
                 for meaning in re.split(r'[,;।]', bangla):
-                    self.equivalents.setdefault(meaning.strip(), {})[english.lower()] = None
+                    self.equivalents.setdefault(fix_spelling(meaning.strip()), {})[english.lower()] = None
         finally:
             conn.close()
 
@@ -358,7 +359,7 @@ class EntryLayout:
 
     def _english_equivalents(self, lemma, senses):
         """English words for a Bangla headword, commonest first, without the inflected forms in the source."""
-        found = dict(self.equivalents.get(lemma, {}))
+        found = dict(self.equivalents.get(fix_spelling(lemma), {}))
         ranked = []
         for word in found:
             entry = self.english_entry(word)
@@ -378,7 +379,7 @@ class EntryLayout:
 
     def _render_bangla_english(self, lemma, senses):
         equivalents = self._english_equivalents(lemma, [s for s in senses if s.get('source') != 'Hunspell'])
-        definition = self.definitions.get(lemma)
+        definition = self.definitions.get(fix_spelling(lemma))
         parsed = parse_bangla_definition(definition, lemma) if definition else None
         pos = self._known_pos(senses)
         body = paragraph(f'<b>{escape(", ".join(equivalents))}</b>') if equivalents else self._meanings(senses)
