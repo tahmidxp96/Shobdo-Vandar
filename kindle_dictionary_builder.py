@@ -64,8 +64,10 @@ if not logger.handlers:
     logger.addHandler(c_handler)
     
     # File handler
-    # The dictionaries are built in parallel processes, which add to the log that the main process starts
-    f_handler = logging.FileHandler('build.log', mode='a' if multiprocessing.parent_process() else 'w', encoding='utf-8')
+    # Each run starts a new log. The parallel processes load this file again on a Mac and must add to that log.
+    if multiprocessing.current_process().name == 'MainProcess':
+        open('build.log', 'w').close()
+    f_handler = logging.FileHandler('build.log', mode='a', encoding='utf-8')
     f_format = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
     f_handler.setFormatter(AnsiStrippingFormatter(f_format._fmt))
     logger.addHandler(f_handler)
