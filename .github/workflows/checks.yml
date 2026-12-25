@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # to use the dictionaries that an earlier run built
 
 concurrency:
   group: checks-${{ github.ref }}
@@ -30,51 +31,4 @@ jobs:
     runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
-
-      # A change to the website or README leaves the dictionaries as they were, so the last build is used again.
-      # Anything not named here counts as an input of the build.
-      - name: Find out whether the dictionaries change
-        id: inputs
-        run: |
-          git ls-files -s -- . ':!docs' ':!tests' ':!.github' ':!*.md' ':!LICENSE' ':!.gitignore' \
-            ':!check_dictionaries.py' ':!version_manager.py' \
-            ':!tools/build_on_mac.sh' ':!tools/poster.html' ':!tools/render_poster.js' > "$RUNNER_TEMP/inputs"
-          cat "$RUNNER_TEMP/inputs"
-          echo "hash=$(shasum -a 256 "$RUNNER_TEMP/inputs" | cut -c1-20)" >> "$GITHUB_OUTPUT"
-
-      - name: Reuse the last build if nothing in it changes
-        id: built
-        uses: actions/cache@v4
-        with:
-          path: build/*/*.mobi
-          key: dictionaries-${{ steps.inputs.outputs.hash }}
-
-      - uses: actions/setup-python@v5
-        if: steps.built.outputs.cache-hit != 'true'
-        with:
-          python-version: '3.13'
-
-      - name: Cache kindlegen
-        if: steps.built.outputs.cache-hit != 'true'
-        uses: actions/cache@v4
-        with:
-          path: .kindlegen
-          key: kindlegen-${{ hashFiles('tools/get_kindlegen.sh') }}
-
-      - name: Build dictionaries
-        if: steps.built.outputs.cache-hit != 'true'
-        run: |
-          tools/get_kindlegen.sh
-          python3 kindle_dictionary_builder.py
-
-      - name: Look up inflected words in the compiled files
-        shell: bash   # stops when the check fails, not only when sed does
-        run: python3 check_dictionaries.py build | sed 's/^/::notice::/'
-
-      - name: Keep the compiled dictionaries for testing on a Kindle
-        uses: actions/upload-artifact@v4
-        with:
-          name: dictionaries
-          path: build/*/*.mobi
-          if-no-files-found: error
-          retention-days: 14
+      - uses: ./.github/actions/build-dictionaries

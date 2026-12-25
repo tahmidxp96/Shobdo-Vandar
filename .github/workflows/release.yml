@@ -59,6 +59,7 @@ jobs:
     runs-on: macos-15-intel
     permissions:
       contents: write
+      actions: read   # to use the dictionaries that an earlier run built
 
     steps:
       - name: Checkout Repository
@@ -72,23 +73,9 @@ jobs:
       - name: Run Unit Tests
         run: python3 -m unittest discover -s tests
 
-      - name: Cache kindlegen
-        uses: actions/cache@v4
-        with:
-          path: .kindlegen
-          key: kindlegen-${{ hashFiles('tools/get_kindlegen.sh') }}
-
-      - name: Get Amazon's kindlegen compiler
-        run: tools/get_kindlegen.sh
-
-      - name: Ingest Lexicon & Compile MOBI Dictionaries
-        run: |
-          echo "Initializing dictionary builder pipeline..."
-          # Running without -c triggers raw data ingestion, normalization, and full MOBI compilation
-          python3 kindle_dictionary_builder.py
-
-      - name: Check Inflected Word Lookup in Compiled Files
-        run: python3 check_dictionaries.py build
+      # The check of the pull request has usually built this version, so this takes about a minute
+      - name: Build and Check MOBI Dictionaries
+        uses: ./.github/actions/build-dictionaries
 
       - name: Extract Latest Changelog Notes
         run: |
